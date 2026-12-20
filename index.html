@@ -1,0 +1,1918 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<title>Fog Vision — Live Enhancement</title>
+<style>
+  :root {
+    --gold: #ffad00;
+    --gold-hover: #ffbe2e;
+    --gold-dim: rgba(255, 173, 0, .14);
+    --gold-border: rgba(255, 173, 0, .38);
+    --bg: #050507;
+    --glass: rgba(18, 19, 24, .78);
+    --glass-strong: rgba(16, 17, 22, .90);
+    --line: rgba(255, 255, 255, .13);
+    --line-strong: rgba(255, 255, 255, .24);
+    --text: #f5f5f7;
+    --muted: #b5b9c2;
+    --subtle: #7c828f;
+    --danger: #f87171;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  button, input, select { font: inherit; color: inherit; }
+
+  button {
+    border: 1px solid var(--line);
+    background: rgba(34, 35, 42, .88);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 8px 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease, transform .1s ease, opacity .15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:hover:not(:disabled) {
+    background: rgba(50, 52, 62, .94);
+    border-color: var(--line-strong);
+  }
+
+  button:active:not(:disabled) { transform: scale(.96); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+
+  button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  button.active, button.primary {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #09090b;
+    font-weight: 680;
+  }
+
+  button.active:hover:not(:disabled), button.primary:hover:not(:disabled) {
+    background: var(--gold-hover);
+    border-color: var(--gold-hover);
+  }
+
+  .hidden-file { display: none; }
+
+  /* Full-screen landing screen (matches reference screenshot aesthetic) */
+  .landing {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding:
+      calc(24px + env(safe-area-inset-top))
+      calc(22px + env(safe-area-inset-right))
+      calc(28px + env(safe-area-inset-bottom))
+      calc(22px + env(safe-area-inset-left));
+    background:
+      radial-gradient(ellipse 90% 60% at 50% 42%, rgba(92, 58, 6, .28) 0%, rgba(16, 12, 6, .22) 45%, rgba(5, 5, 7, 1) 82%),
+      #050507;
+    text-align: center;
+    overflow-y: auto;
+  }
+
+  .landing.hidden { display: none; }
+
+  .landing-inner {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .landing h1 {
+    margin: 0 0 12px;
+    font-size: clamp(34px, 8.5vw, 46px);
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: -1px;
+    line-height: 1.08;
+  }
+
+  .landing-sub {
+    margin: 0 0 22px;
+    color: #d6d9df;
+    font-size: 16px;
+    line-height: 1.48;
+  }
+
+  .safety-card {
+    width: 100%;
+    margin: 0 0 26px;
+    padding: 13px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--gold-border);
+    background: rgba(54, 36, 4, .34);
+    color: #f3e4c5;
+    font-size: 14.5px;
+    line-height: 1.48;
+  }
+
+  .safety-card strong { color: var(--gold); }
+
+  .start-hero {
+    min-width: 196px;
+    padding: 15px 30px;
+    font-size: 17px;
+    border-radius: 14px;
+    font-weight: 720;
+    box-shadow: 0 8px 28px rgba(255, 173, 0, .24);
+    margin-bottom: 18px;
+  }
+
+  .hero-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+
+  .link-btn {
+    background: transparent;
+    border: none;
+    padding: 4px 2px;
+    color: #d89b1e;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    font-size: 14.5px;
+    border-radius: 6px;
+  }
+
+  .link-btn:hover:not(:disabled) {
+    background: transparent;
+    color: var(--gold);
+  }
+
+  .link-sep {
+    color: #4b505c;
+    font-size: 13px;
+    user-select: none;
+  }
+
+  .landing-foot {
+    margin: 0;
+    color: var(--subtle);
+    font-size: 12.5px;
+    line-height: 1.5;
+    max-width: 340px;
+  }
+
+  .webgl-error {
+    color: var(--danger);
+    font-size: 14px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  /* Full-bleed live viewer */
+  .stage {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .stage.comparing {
+    touch-action: none;
+    cursor: ew-resize;
+  }
+
+  .stage:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+  }
+
+  .stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: #000;
+  }
+
+  .stage.fill canvas {
+    object-fit: cover;
+  }
+
+  /* Floating top toolbar */
+  .toolbar-wrap {
+    position: absolute;
+    top: env(safe-area-inset-top);
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    z-index: 12;
+    padding: 8px 10px 6px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, .72) 0%, rgba(0, 0, 0, .34) 72%, rgba(0, 0, 0, 0) 100%);
+    pointer-events: none;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+    padding-bottom: 2px;
+  }
+
+  .toolbar::-webkit-scrollbar { display: none; }
+
+  .toolbar button {
+    padding: 8px 13px;
+    font-size: 14px;
+    border-radius: 10px;
+    background: rgba(26, 27, 33, .82);
+    border-color: rgba(255, 255, 255, .14);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    flex-shrink: 0;
+  }
+
+  .toolbar button.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #09090b;
+  }
+
+  .toolbar-sep {
+    width: 1px;
+    height: 22px;
+    background: rgba(255, 255, 255, .20);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  /* HUD badges (kept clear of toolbar & drawer) */
+  .hud-fps {
+    position: absolute;
+    top: calc(56px + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
+    z-index: 10;
+    color: var(--gold);
+    font-size: 13px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    background: rgba(0, 0, 0, .54);
+    border: 1px solid rgba(255, 255, 255, .10);
+    border-radius: 999px;
+    padding: 3px 9px;
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+  }
+
+  .hud-fps:empty { display: none; }
+
+  .hud-status {
+    position: absolute;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: calc(12px + env(safe-area-inset-left));
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, .58);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: #e5e7eb;
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #6b7280;
+    flex-shrink: 0;
+  }
+
+  .dot.live { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, .8); }
+  .dot.photo { background: var(--gold); }
+  .dot.error { background: var(--danger); }
+
+  /* True split-screen compare overlay */
+  .compare-overlay {
+    position: absolute;
+    z-index: 6;
+    display: none;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .compare-overlay.visible { display: block; }
+
+  .compare-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2.5px;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 0 10px rgba(0, 0, 0, .9);
+  }
+
+  .compare-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #fff;
+    color: #111;
+    border: 1.5px solid rgba(0, 0, 0, .25);
+    box-shadow: 0 3px 14px rgba(0, 0, 0, .6);
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 0;
+    pointer-events: auto;
+    cursor: ew-resize;
+  }
+
+  .compare-tag {
+    position: absolute;
+    bottom: 14px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 650;
+    background: rgba(0, 0, 0, .62);
+    border: 1px solid rgba(255, 255, 255, .16);
+    backdrop-filter: blur(6px);
+  }
+
+  .compare-tag.before { left: 12px; color: #f3f4f6; }
+  .compare-tag.after { right: 12px; color: var(--gold); }
+
+  /* Floating translucent Tune drawer (matches reference screenshots) */
+  .tune-drawer {
+    position: absolute;
+    top: calc(58px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: min(350px, calc(100vw - 20px));
+    z-index: 15;
+    background: var(--glass-strong);
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 16px;
+    padding: 14px 16px 16px;
+    overflow-y: auto;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .62);
+    scrollbar-width: thin;
+  }
+
+  .tune-drawer.hidden { display: none; }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .drawer-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .drawer-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .res-select {
+    background: rgba(34, 36, 44, .92);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 4px 7px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .mini-btn {
+    padding: 4px 9px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  .control { margin: 0 0 13px; }
+  .control:last-child { margin-bottom: 0; }
+
+  .control-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+    font-size: 13.5px;
+  }
+
+  .control-head label {
+    color: #f0f2f5;
+    cursor: pointer;
+  }
+
+  .control-head output {
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    font-size: 13.5px;
+    font-weight: 620;
+    min-width: 40px;
+    text-align: right;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--gold);
+    cursor: pointer;
+    background: transparent;
+  }
+
+  /* Custom toggle switch for Cartoon mode */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 0;
+    font-size: 13.5px;
+  }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .switch input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    background: #2f333f;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease;
+  }
+
+  .switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #eef0f4;
+    transition: transform .16s ease, background .16s ease;
+  }
+
+  .switch input:checked + .switch-track {
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .switch input:checked + .switch-track::after {
+    transform: translateX(20px);
+    background: #09090b;
+  }
+
+  .control.dimmed {
+    opacity: .4;
+    pointer-events: none;
+  }
+
+  .drawer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .drawer-hint {
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: var(--subtle);
+    line-height: 1.4;
+  }
+
+  /* Shift FPS chip left when Tune drawer is open on wide screens */
+  .stage.tune-open .hud-fps {
+    right: calc(min(350px, calc(100vw - 20px)) + 20px + env(safe-area-inset-right));
+  }
+
+  @media (max-width: 600px) {
+    .tune-drawer {
+      left: calc(10px + env(safe-area-inset-left));
+      right: calc(10px + env(safe-area-inset-right));
+      width: auto;
+      top: calc(58px + env(safe-area-inset-top));
+      bottom: calc(12px + env(safe-area-inset-bottom));
+    }
+    .stage.tune-open .hud-fps {
+      display: none;
+    }
+  }
+
+  @media (max-height: 520px) and (orientation: landscape) {
+    .tune-drawer {
+      top: calc(52px + env(safe-area-inset-top));
+      width: min(330px, 48vw);
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      padding: 10px 13px 12px;
+    }
+    .toolbar button {
+      padding: 6px 11px;
+      font-size: 13px;
+    }
+    .control { margin-bottom: 9px; }
+  }
+
+  .toast {
+    position: fixed;
+    z-index: 50;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(24, 26, 33, .95);
+    border: 1px solid var(--line-strong);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .65);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    max-width: min(92vw, 440px);
+    text-align: center;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<input class="hidden-file" id="file" type="file" accept="image/*">
+
+<!-- Full-bleed live WebGL viewer -->
+<main class="stage" id="stage" aria-label="Fog Vision live preview">
+  <canvas id="out"></canvas>
+
+  <div class="compare-overlay" id="compareOverlay">
+    <div class="compare-line" id="divider">
+      <button type="button" class="compare-handle" id="compareHandle" role="slider" aria-label="Split comparison slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">↔</button>
+    </div>
+    <div class="compare-tag before">Original</div>
+    <div class="compare-tag after">Enhanced</div>
+  </div>
+
+  <div class="toolbar-wrap">
+    <nav class="toolbar" aria-label="Enhancement presets and controls">
+      <button type="button" data-preset="light">Light fog</button>
+      <button type="button" data-preset="dense">Dense fog</button>
+      <button type="button" data-preset="lane">Lane assist</button>
+      <button type="button" data-preset="night">Night boost</button>
+      <button type="button" data-preset="cartoon">Cartoon</button>
+      <button type="button" data-preset="off" class="active">Off</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button type="button" id="compare">Compare</button>
+      <button type="button" id="tune">Tune</button>
+      <button type="button" id="fullscreen">Fullscreen</button>
+      <button type="button" id="fitBtn" title="Toggle Fit / Fill screen">Fill</button>
+      <button type="button" id="photo">Photo</button>
+      <button type="button" id="snapshot">Save PNG</button>
+      <button type="button" id="flipCam" title="Switch front / rear camera">Flip</button>
+      <button type="button" id="stop">Stop</button>
+    </nav>
+  </div>
+
+  <div class="hud-fps" id="fps"></div>
+  <div class="hud-status"><span class="dot" id="statusDot"></span><span id="status">Camera off</span></div>
+
+  <aside class="tune-drawer hidden" id="drawer" aria-label="Manual tuning controls">
+    <div class="drawer-head">
+      <span class="drawer-title">Manual Tuning</span>
+      <div class="drawer-tools">
+        <select class="res-select" id="resSelect" aria-label="Max processing resolution">
+          <option value="640">640p</option>
+          <option value="960">960p</option>
+          <option value="1280" selected>720p+</option>
+          <option value="1920">1080p</option>
+        </select>
+        <button type="button" class="mini-btn" id="closeTune" aria-label="Close tuning panel">✕</button>
+      </div>
+    </div>
+
+    <div id="controlsList"></div>
+
+    <div class="drawer-footer">
+      <button type="button" class="mini-btn" id="resetBtn">Reset tuning</button>
+      <button type="button" class="mini-btn" id="defaultFogBtn">Balanced fog</button>
+    </div>
+
+    <div class="drawer-hint">
+      Double-click any slider label to reset it. "Lane / edge highlight" is a visual edge filter only, not AI lane detection.
+    </div>
+  </aside>
+</main>
+
+<!-- Landing screen -->
+<section class="landing" id="landing" aria-label="Fog Vision welcome">
+  <div class="landing-inner">
+    <h1>Fog Vision</h1>
+    <p class="landing-sub">Real-time fog and low-light enhancement on your phone's rear camera. Everything runs on your device. Nothing is uploaded.</p>
+    <div class="safety-card">
+      <strong>Safety:</strong> For a passenger or a dashboard-mounted phone. The driver should not hold or watch the screen.
+    </div>
+    <button type="button" class="primary start-hero" id="startBtn">Start camera</button>
+    <div class="hero-links">
+      <button type="button" class="link-btn" id="heroPhoto">or test with a photo</button>
+      <span class="link-sep" aria-hidden="true">·</span>
+      <button type="button" class="link-btn" id="heroDemo">try demo scene</button>
+    </div>
+    <p class="landing-foot">This only enhances what the camera can already see. It does not replace fog lights, low speed or a safe following distance.</p>
+    <div class="webgl-error" id="webglError"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // Neutral baseline (all visual processing off)
+  const NEUTRAL = {
+    haze: 0,
+    contrast: 1.0,
+    flatten: 0,
+    exposure: 1.0,
+    gamma: 1.0,
+    temporal: 0,
+    spatial: 0,
+    edge: 0,
+    mono: 0,
+    cartoon: 0,
+    levels: 5,
+    outline: 0.90,
+    smooth: 0.55
+  };
+
+  // Reference-inspired balanced starting profile (matches slider values in screenshot)
+  const BALANCED_FOG = {
+    haze: 0.60,
+    contrast: 2.50,
+    flatten: 0.30,
+    exposure: 1.55,
+    gamma: 0.48,
+    temporal: 0.30,
+    spatial: 0.30,
+    edge: 0,
+    mono: 0,
+    cartoon: 0,
+    levels: 5,
+    outline: 0.90,
+    smooth: 0.55
+  };
+
+  // Presets (exposure 1.00 = neutral; gamma < 1 lifts dark shadows)
+  const PRESETS = {
+    light:   { ...NEUTRAL, haze: 0.40, contrast: 1.75, flatten: 0.25, exposure: 1.20, gamma: 0.72, temporal: 0.25, spatial: 0.22 },
+    dense:   { ...NEUTRAL, haze: 0.95, contrast: 2.75, flatten: 0.55, exposure: 1.45, gamma: 0.58, temporal: 0.35, spatial: 0.40 },
+    lane:    { ...NEUTRAL, haze: 0.65, contrast: 2.35, flatten: 0.42, exposure: 1.32, gamma: 0.64, temporal: 0.28, spatial: 0.25, edge: 1.25 },
+    night:   { ...NEUTRAL, haze: 0.28, contrast: 2.15, flatten: 0.52, exposure: 1.95, gamma: 0.46, temporal: 0.55, spatial: 0.48 },
+    cartoon: { ...NEUTRAL, contrast: 1.20, flatten: 0.15, exposure: 1.05, gamma: 0.95, spatial: 0.35, cartoon: 1, levels: 6, outline: 1.20, smooth: 0.55 },
+    off:     { ...NEUTRAL }
+  };
+
+  // Slider definitions matching the reference app UI
+  const CONTROLS = [
+    { key: 'haze',     label: 'Haze removal (omega)',          min: 0,    max: 1.2, step: 0.01 },
+    { key: 'contrast', label: 'Max contrast gain',             min: 1,    max: 4,   step: 0.05 },
+    { key: 'flatten',  label: 'Flatten brightness',            min: 0,    max: 1,   step: 0.01 },
+    { key: 'exposure', label: 'Exposure',                      min: 0.4,  max: 3.5, step: 0.05 },
+    { key: 'gamma',    label: 'Gamma (< 1 brighter)',          min: 0.25, max: 2,   step: 0.01 },
+    { key: 'temporal', label: 'Temporal denoise',              min: 0,    max: 0.95, step: 0.01 },
+    { key: 'spatial',  label: 'Spatial denoise',               min: 0,    max: 1,   step: 0.01 },
+    { key: 'edge',     label: 'Lane / edge highlight',         min: 0,    max: 2,   step: 0.01 },
+    { key: 'mono',     label: 'Monochrome',                    min: 0,    max: 1,   step: 0.01 },
+    { key: 'cartoon',  label: 'Cartoon mode',                  type: 'toggle' },
+    { key: 'levels',   label: 'Cartoon tone levels',           min: 2,    max: 12,  step: 1, integer: true, subOf: 'cartoon' },
+    { key: 'outline',  label: 'Cartoon outline strength',      min: 0,    max: 2,   step: 0.01, subOf: 'cartoon' },
+    { key: 'smooth',   label: 'Cartoon smoothing',             min: 0,    max: 1,   step: 0.01, subOf: 'cartoon' }
+  ];
+
+  // App state
+  let values = { ...NEUTRAL };
+  let activePreset = 'off';
+  let maxDim = 1280;
+  let facingMode = 'environment';
+  let stream = null;
+  let image = null;
+  let objectUrl = null;
+  let sourceKind = 'none'; // 'none' | 'camera' | 'photo' | 'demo'
+  let rafId = 0;
+  let compareOn = false;
+  let splitX = 0.5;
+  let fillMode = false;
+  let temporalPrimed = false;
+  let pingIdx = 0;
+  let contextLost = false;
+  let fpsFrames = 0;
+  let fpsLast = performance.now();
+  let lastVideoTime = -1;
+  let toastTimer = 0;
+
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+
+  const canvas = $('out');
+  const gl = canvas.getContext('webgl', {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: false,
+    powerPreference: 'high-performance'
+  });
+
+  if (!gl) {
+    const errEl = $('webglError');
+    errEl.textContent = 'WebGL is unavailable in this browser or device. Enable hardware acceleration or try a current Chrome, Safari, or Firefox browser.';
+    errEl.style.display = 'block';
+    $('startBtn').disabled = true;
+    $('heroPhoto').disabled = true;
+    $('heroDemo').disabled = true;
+    return;
+  }
+
+  // ---- Build Tune controls ----
+  const controlsList = $('controlsList');
+  const inputs = {};
+  const outputs = {};
+  const subRows = [];
+
+  for (const item of CONTROLS) {
+    const row = document.createElement('div');
+    row.className = 'control';
+    if (item.subOf) {
+      row.dataset.subOf = item.subOf;
+      subRows.push(row);
+    }
+
+    if (item.type === 'toggle') {
+      row.innerHTML = `
+        <div class="toggle-row">
+          <label for="r-${item.key}">${item.label}</label>
+          <label class="switch">
+            <input id="r-${item.key}" type="checkbox">
+            <span class="switch-track"></span>
+          </label>
+        </div>`;
+      const inp = row.querySelector('input');
+      inputs[item.key] = inp;
+      inp.addEventListener('change', () => {
+        values[item.key] = inp.checked ? 1 : 0;
+        clearPresetHighlight();
+        syncSubRows();
+        requestStaticRender();
+      });
+    } else {
+      const fmt = v => (item.integer ? String(Math.round(v)) : v.toFixed(2));
+      row.innerHTML = `
+        <div class="control-head">
+          <label for="r-${item.key}">${item.label}</label>
+          <output id="v-${item.key}" for="r-${item.key}">${fmt(values[item.key])}</output>
+        </div>
+        <input id="r-${item.key}" type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="${values[item.key]}">`;
+      const inp = row.querySelector('input');
+      const out = row.querySelector('output');
+      inputs[item.key] = inp;
+      outputs[item.key] = out;
+
+      inp.addEventListener('input', () => {
+        values[item.key] = Number(inp.value);
+        out.textContent = fmt(values[item.key]);
+        clearPresetHighlight();
+        requestStaticRender();
+      });
+
+      row.querySelector('label').addEventListener('dblclick', () => {
+        values[item.key] = NEUTRAL[item.key];
+        inp.value = values[item.key];
+        out.textContent = fmt(values[item.key]);
+        clearPresetHighlight();
+        requestStaticRender();
+      });
+    }
+
+    controlsList.appendChild(row);
+  }
+
+  function syncSubRows() {
+    for (const row of subRows) {
+      row.classList.toggle('dimmed', values[row.dataset.subOf] <= 0.5);
+    }
+  }
+
+  function syncControlsFromValues() {
+    for (const item of CONTROLS) {
+      const inp = inputs[item.key];
+      if (!inp) continue;
+      if (item.type === 'toggle') {
+        inp.checked = values[item.key] > 0.5;
+      } else {
+        inp.value = values[item.key];
+        outputs[item.key].textContent = item.integer
+          ? String(Math.round(values[item.key]))
+          : values[item.key].toFixed(2);
+      }
+    }
+    syncSubRows();
+  }
+
+  function clearPresetHighlight() {
+    activePreset = 'custom';
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+  }
+
+  // ---- WebGL shaders ----
+  const VERT_SRC = `
+    attribute vec2 aPos;
+    attribute vec2 aUv;
+    varying vec2 vUv;
+    void main() {
+      vUv = aUv;
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  // Pass 1: Motion-adaptive temporal denoise into ping-pong FBO
+  const TEMPORAL_FRAG = `
+    precision mediump float;
+    varying vec2 vUv;
+    uniform sampler2D uCurr;
+    uniform sampler2D uPrev;
+    uniform float uTemporal;
+    uniform float uReset;
+
+    void main() {
+      vec3 curr = texture2D(uCurr, vUv).rgb;
+      if (uReset > 0.5 || uTemporal <= 0.005) {
+        gl_FragColor = vec4(curr, 1.0);
+        return;
+      }
+      vec3 prev = texture2D(uPrev, vUv).rgb;
+      vec3 diffVec = abs(curr - prev);
+      float diff = max(diffVec.r, max(diffVec.g, diffVec.b));
+      // Fade temporal blend on moving objects to avoid ghosting
+      float motion = smoothstep(0.025, 0.16, diff);
+      float weight = uTemporal * 0.80 * (1.0 - motion);
+      gl_FragColor = vec4(mix(curr, prev, weight), 1.0);
+    }
+  `;
+
+  // Pass 2: Quarter-res separable Gaussian blur (builds smooth local fog/glare map)
+  const BLUR_FRAG = `
+    precision mediump float;
+    varying vec2 vUv;
+    uniform sampler2D uTex;
+    uniform vec2 uDir;
+
+    void main() {
+      vec3 sum = texture2D(uTex, vUv).rgb * 0.227027;
+      sum += texture2D(uTex, clamp(vUv + uDir * 1.384615, vec2(0.001), vec2(0.999))).rgb * 0.316216;
+      sum += texture2D(uTex, clamp(vUv - uDir * 1.384615, vec2(0.001), vec2(0.999))).rgb * 0.316216;
+      sum += texture2D(uTex, clamp(vUv + uDir * 3.230769, vec2(0.001), vec2(0.999))).rgb * 0.070270;
+      sum += texture2D(uTex, clamp(vUv - uDir * 3.230769, vec2(0.001), vec2(0.999))).rgb * 0.070270;
+      gl_FragColor = vec4(sum, 1.0);
+    }
+  `;
+
+  // Pass 3: Main dehazing + multi-scale local brightness flattening + adaptive contrast
+  // + glare-safe exposure + shadow-lifting gamma + Sobel edge highlight + cartoon + split compare
+  const MAIN_FRAG = `
+    precision mediump float;
+    varying vec2 vUv;
+
+    uniform sampler2D uRaw;
+    uniform sampler2D uTex;
+    uniform sampler2D uBlur;
+    uniform vec2 uPx;
+
+    uniform float uHaze;
+    uniform float uContrast;
+    uniform float uFlatten;
+    uniform float uExposure;
+    uniform float uGamma;
+    uniform float uSpatial;
+    uniform float uEdge;
+    uniform float uMono;
+    uniform float uCartoon;
+    uniform float uLevels;
+    uniform float uOutline;
+    uniform float uSmooth;
+    uniform float uCompare;
+    uniform float uSplit;
+
+    const vec3 LUMA = vec3(0.299, 0.587, 0.114);
+
+    vec3 texSample(vec2 q) {
+      return texture2D(uTex, clamp(q, vec2(0.001), vec2(0.999))).rgb;
+    }
+
+    float luminance(vec3 c) {
+      return dot(c, LUMA);
+    }
+
+    void main() {
+      // Untouched raw frame on left side of split-screen compare
+      if (uCompare > 0.5 && vUv.x < uSplit) {
+        gl_FragColor = vec4(texture2D(uRaw, clamp(vUv, vec2(0.001), vec2(0.999))).rgb, 1.0);
+        return;
+      }
+
+      vec3 c0 = texSample(vUv);
+
+      // 3x3 neighborhood for edge-preserving spatial denoise and Sobel edge magnitude
+      vec3 cTL = texSample(vUv + vec2(-uPx.x,  uPx.y));
+      vec3 cT  = texSample(vUv + vec2(   0.0,  uPx.y));
+      vec3 cTR = texSample(vUv + vec2( uPx.x,  uPx.y));
+      vec3 cL  = texSample(vUv + vec2(-uPx.x,    0.0));
+      vec3 cR  = texSample(vUv + vec2( uPx.x,    0.0));
+      vec3 cBL = texSample(vUv + vec2(-uPx.x, -uPx.y));
+      vec3 cB  = texSample(vUv + vec2(   0.0, -uPx.y));
+      vec3 cBR = texSample(vUv + vec2( uPx.x, -uPx.y));
+
+      float l0 = luminance(c0);
+
+      vec3 c = c0;
+      if (uSpatial > 0.005) {
+        float sigma = mix(0.035, 0.18, uSpatial);
+        float inv2Sig = 1.0 / (2.0 * sigma * sigma);
+        vec3 acc = c0 * 2.0;
+        float wsum = 2.0;
+        float diffL;
+        float w;
+
+        diffL = luminance(cT)  - l0; w = exp(-(diffL * diffL) * inv2Sig); acc += cT  * w; wsum += w;
+        diffL = luminance(cB)  - l0; w = exp(-(diffL * diffL) * inv2Sig); acc += cB  * w; wsum += w;
+        diffL = luminance(cL)  - l0; w = exp(-(diffL * diffL) * inv2Sig); acc += cL  * w; wsum += w;
+        diffL = luminance(cR)  - l0; w = exp(-(diffL * diffL) * inv2Sig); acc += cR  * w; wsum += w;
+
+        float d = 0.7;
+        diffL = luminance(cTL) - l0; w = d * exp(-(diffL * diffL) * inv2Sig); acc += cTL * w; wsum += w;
+        diffL = luminance(cTR) - l0; w = d * exp(-(diffL * diffL) * inv2Sig); acc += cTR * w; wsum += w;
+        diffL = luminance(cBL) - l0; w = d * exp(-(diffL * diffL) * inv2Sig); acc += cBL * w; wsum += w;
+        diffL = luminance(cBR) - l0; w = d * exp(-(diffL * diffL) * inv2Sig); acc += cBR * w; wsum += w;
+
+        c = mix(c0, acc / wsum, uSpatial * 0.85);
+      }
+
+      // Sobel edge gradient on luminance
+      float lTL = luminance(cTL), lT = luminance(cT), lTR = luminance(cTR);
+      float lL  = luminance(cL),                    lR  = luminance(cR);
+      float lBL = luminance(cBL), lB = luminance(cB), lBR = luminance(cBR);
+      float gx = -lTL - 2.0 * lL - lBL + lTR + 2.0 * lR + lBR;
+      float gy = -lTL - 2.0 * lT - lTR + lBL + 2.0 * lB + lBR;
+      float edgeMag = sqrt(gx * gx + gy * gy) * 0.25;
+
+      // Smooth local illumination / atmospheric veil map from quarter-res separable blur
+      vec3 localIllum = texture2D(uBlur, clamp(vUv, vec2(0.001), vec2(0.999))).rgb;
+      float localLum = max(luminance(localIllum), 0.04);
+
+      // 1) Dark-channel-inspired haze removal (uses neutral airlight blend so bright windows do not turn pink)
+      if (uHaze > 0.005) {
+        float airScalar = clamp(max(localLum * 1.12, 0.52), 0.52, 0.96);
+        vec3 airColor = mix(vec3(airScalar), localIllum, 0.22);
+        float minC = min(c.r, min(c.g, c.b));
+        float trans = clamp(1.0 - uHaze * 0.78 * (minC / max(airScalar, 0.25)), 0.20, 1.0);
+        vec3 dehazed = (c - airColor * (1.0 - trans)) / trans;
+        c = clamp(mix(c, dehazed, clamp(uHaze * 0.82, 0.0, 0.94)), 0.0, 1.0);
+      }
+
+      // 2) Local illumination flattening (tames uneven headlight glare & lifts dark fog areas)
+      if (uFlatten > 0.005) {
+        float gain = clamp(0.46 / localLum, 0.35, uContrast);
+        vec3 flattened = clamp(c * gain, 0.0, 1.0);
+        // Subtle shadow-floor lift + glare roll-off without turning the image flat gray
+        c = clamp(mix(c, flattened, uFlatten * 0.78), 0.0, 1.0);
+      }
+
+      // 3) Adaptive local detail contrast (makes road lines & silhouettes pop through haze)
+      if (uContrast > 1.005) {
+        vec3 highPass = c - localIllum;
+        float boost = (uContrast - 1.0) * 0.42;
+        c = clamp(c + highPass * boost, 0.0, 1.0);
+        c = clamp((c - 0.48) * (1.0 + (uContrast - 1.0) * 0.26) + 0.48, 0.0, 1.0);
+      }
+
+      // 4) Exposure with luminance-preserving soft shoulder (prevents magenta/cyan clipping)
+      if (abs(uExposure - 1.0) > 0.005) {
+        float lum = max(luminance(c), 0.0001);
+        float scaled = lum * uExposure;
+        float mapped = (uExposure > 1.0) ? (scaled / (1.0 + scaled * 0.28)) * 1.28 : scaled;
+        c = clamp(c * (mapped / lum), 0.0, 1.0);
+      }
+
+      // 5) Gamma (< 1.0 lifts dark shadows, 1.0 = neutral, > 1.0 deepens shadows) — guarded against pow(0) NaN
+      vec3 safeC = clamp(c, 0.0, 1.0);
+      c = mix(vec3(0.0), pow(max(safeC, vec3(0.00001)), vec3(max(uGamma, 0.20))), step(vec3(0.000001), safeC));
+
+      // 6) Optional monochrome
+      if (uMono > 0.005) {
+        c = mix(c, vec3(luminance(c)), uMono);
+      }
+
+      // 7) Cartoon mode (hue-preserving quantization + ink outlines)
+      if (uCartoon > 0.5) {
+        float l = max(luminance(c), 0.0001);
+        float lv = max(uLevels, 2.0);
+        float q = floor(l * lv + 0.001) / (lv - 1.0);
+        vec3 poster = clamp(c * (q / l), 0.0, 1.0);
+        c = mix(poster, c, clamp(uSmooth * 0.35, 0.0, 0.65));
+        float ink = smoothstep(0.08, 0.24, edgeMag) * uOutline;
+        c *= clamp(1.0 - ink * 0.9, 0.0, 1.0);
+      }
+
+      // 8) Visual edge highlight (not AI lane detection)
+      if (uEdge > 0.005) {
+        float e = smoothstep(0.055, 0.21, edgeMag) * uEdge;
+        c += vec3(0.14, 0.78, 1.0) * e * 0.85;
+      }
+
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  // ---- WebGL resource management ----
+  let quadBuf = null;
+  let temporalProg = null, blurProg = null, mainProg = null;
+  let tLoc = {}, bLoc = {}, mLoc = {};
+  let rawTex = null;
+  let pingTex = [null, null], pingFbo = [null, null];
+  let blurTex = [null, null], blurFbo = [null, null];
+  let texW = 0, texH = 0, blurW = 0, blurH = 0;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(sh) || 'Shader compile error';
+      gl.deleteShader(sh);
+      throw new Error(log);
+    }
+    return sh;
+  }
+
+  function linkProgram(vsSrc, fsSrc) {
+    const vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+    const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      const log = gl.getProgramInfoLog(prog) || 'Program link error';
+      gl.deleteProgram(prog);
+      throw new Error(log);
+    }
+    return prog;
+  }
+
+  function createLinearTex(w, h) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (w > 0 && h > 0) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    }
+    return tex;
+  }
+
+  function bindQuad(prog) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    const p = gl.getAttribLocation(prog, 'aPos');
+    const u = gl.getAttribLocation(prog, 'aUv');
+    gl.enableVertexAttribArray(p);
+    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 16, 0);
+    gl.enableVertexAttribArray(u);
+    gl.vertexAttribPointer(u, 2, gl.FLOAT, false, 16, 8);
+  }
+
+  function initGL() {
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+
+    quadBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -1, -1, 0, 0,
+       1, -1, 1, 0,
+      -1,  1, 0, 1,
+       1,  1, 1, 1
+    ]), gl.STATIC_DRAW);
+
+    temporalProg = linkProgram(VERT_SRC, TEMPORAL_FRAG);
+    blurProg = linkProgram(VERT_SRC, BLUR_FRAG);
+    mainProg = linkProgram(VERT_SRC, MAIN_FRAG);
+
+    tLoc = {
+      curr: gl.getUniformLocation(temporalProg, 'uCurr'),
+      prev: gl.getUniformLocation(temporalProg, 'uPrev'),
+      temporal: gl.getUniformLocation(temporalProg, 'uTemporal'),
+      reset: gl.getUniformLocation(temporalProg, 'uReset')
+    };
+
+    bLoc = {
+      tex: gl.getUniformLocation(blurProg, 'uTex'),
+      dir: gl.getUniformLocation(blurProg, 'uDir')
+    };
+
+    mLoc = {};
+    for (const n of [
+      'uRaw', 'uTex', 'uBlur', 'uPx',
+      'uHaze', 'uContrast', 'uFlatten', 'uExposure', 'uGamma',
+      'uSpatial', 'uEdge', 'uMono',
+      'uCartoon', 'uLevels', 'uOutline', 'uSmooth',
+      'uCompare', 'uSplit'
+    ]) mLoc[n] = gl.getUniformLocation(mainProg, n);
+
+    rawTex = createLinearTex(0, 0);
+    pingTex = [null, null]; pingFbo = [null, null];
+    blurTex = [null, null]; blurFbo = [null, null];
+    texW = texH = blurW = blurH = 0;
+    temporalPrimed = false;
+    pingIdx = 0;
+  }
+
+  function ensureBuffers(srcW, srcH) {
+    const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+    const tw = Math.max(1, Math.round(srcW * scale));
+    const th = Math.max(1, Math.round(srcH * scale));
+    if (tw === texW && th === texH && canvas.width === tw && canvas.height === th) return;
+
+    texW = tw;
+    texH = th;
+    blurW = Math.max(16, Math.round(tw / 4));
+    blurH = Math.max(16, Math.round(th / 4));
+    canvas.width = tw;
+    canvas.height = th;
+
+    for (let i = 0; i < 2; i++) {
+      if (pingFbo[i]) gl.deleteFramebuffer(pingFbo[i]);
+      if (pingTex[i]) gl.deleteTexture(pingTex[i]);
+      pingTex[i] = createLinearTex(tw, th);
+      pingFbo[i] = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pingFbo[i]);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pingTex[i], 0);
+
+      if (blurFbo[i]) gl.deleteFramebuffer(blurFbo[i]);
+      if (blurTex[i]) gl.deleteTexture(blurTex[i]);
+      blurTex[i] = createLinearTex(blurW, blurH);
+      blurFbo[i] = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, blurFbo[i]);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, blurTex[i], 0);
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    temporalPrimed = false;
+    pingIdx = 0;
+    updateCompareOverlay();
+  }
+
+  try {
+    initGL();
+  } catch (err) {
+    const errEl = $('webglError');
+    errEl.textContent = 'WebGL shader error: ' + err.message;
+    errEl.style.display = 'block';
+    return;
+  }
+
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    contextLost = true;
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+    setStatus('Graphics lost — restoring…', 'error');
+  });
+
+  canvas.addEventListener('webglcontextrestored', () => {
+    try {
+      initGL();
+      contextLost = false;
+      toast('Graphics restored.');
+      if (sourceKind === 'camera' && stream) {
+        setStatus(`Live camera · local`, 'live');
+        startLoop();
+      } else if (image) {
+        setStatus(sourceKind === 'demo' ? 'Demo scene · synthetic' : 'Photo preview · local', 'photo');
+        renderFrame(true);
+      }
+    } catch {
+      setStatus('Could not restore graphics', 'error');
+    }
+  });
+
+  // ---- Rendering ----
+  function getActiveSource() {
+    if (sourceKind === 'camera' && stream && video.readyState >= 2 && video.videoWidth > 0) {
+      return { el: video, w: video.videoWidth, h: video.videoHeight, isLive: true };
+    }
+    if ((sourceKind === 'photo' || sourceKind === 'demo') && image && image.width > 0) {
+      return { el: image, w: image.naturalWidth || image.width, h: image.naturalHeight || image.height, isLive: false };
+    }
+    return null;
+  }
+
+  function renderFrame(uploadNew) {
+    if (contextLost) return false;
+    const src = getActiveSource();
+    if (!src) return false;
+
+    ensureBuffers(src.w, src.h);
+
+    if (uploadNew) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, rawTex);
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src.el);
+      } catch {
+        return false;
+      }
+    }
+
+    // Pass 1: Temporal denoise (live camera only)
+    let workTex = rawTex;
+    if (src.isLive && values.temporal > 0.005) {
+      if (uploadNew) {
+        const prevIdx = pingIdx;
+        const currIdx = 1 - pingIdx;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, pingFbo[currIdx]);
+        gl.viewport(0, 0, texW, texH);
+        gl.useProgram(temporalProg);
+        bindQuad(temporalProg);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, rawTex);
+        gl.uniform1i(tLoc.curr, 0);
+
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, pingTex[prevIdx]);
+        gl.uniform1i(tLoc.prev, 1);
+
+        gl.uniform1f(tLoc.temporal, values.temporal);
+        gl.uniform1f(tLoc.reset, temporalPrimed ? 0.0 : 1.0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        pingIdx = currIdx;
+        temporalPrimed = true;
+      }
+      workTex = pingTex[pingIdx];
+    } else if (temporalPrimed) {
+      temporalPrimed = false;
+    }
+
+    // Pass 2: Quarter-resolution separable Gaussian blur (local fog/glare map)
+    const needBlur = values.haze > 0.005 || values.flatten > 0.005 || values.contrast > 1.005;
+    if (needBlur) {
+      gl.useProgram(blurProg);
+      bindQuad(blurProg);
+      gl.viewport(0, 0, blurW, blurH);
+
+      // Horizontal wide blur
+      gl.bindFramebuffer(gl.FRAMEBUFFER, blurFbo[0]);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, workTex);
+      gl.uniform1i(bLoc.tex, 0);
+      gl.uniform2f(bLoc.dir, 2.2 / blurW, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      // Vertical wide blur
+      gl.bindFramebuffer(gl.FRAMEBUFFER, blurFbo[1]);
+      gl.bindTexture(gl.TEXTURE_2D, blurTex[0]);
+      gl.uniform2f(bLoc.dir, 0, 2.2 / blurH);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    // Pass 3: Main enhancement + split-screen compare directly to canvas
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, texW, texH);
+    gl.useProgram(mainProg);
+    bindQuad(mainProg);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, rawTex);
+    gl.uniform1i(mLoc.uRaw, 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, workTex);
+    gl.uniform1i(mLoc.uTex, 1);
+
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, needBlur ? blurTex[1] : workTex);
+    gl.uniform1i(mLoc.uBlur, 2);
+
+    gl.uniform2f(mLoc.uPx, 1 / texW, 1 / texH);
+    gl.uniform1f(mLoc.uHaze, values.haze);
+    gl.uniform1f(mLoc.uContrast, values.contrast);
+    gl.uniform1f(mLoc.uFlatten, values.flatten);
+    gl.uniform1f(mLoc.uExposure, values.exposure);
+    gl.uniform1f(mLoc.uGamma, values.gamma);
+    gl.uniform1f(mLoc.uSpatial, values.spatial);
+    gl.uniform1f(mLoc.uEdge, values.edge);
+    gl.uniform1f(mLoc.uMono, values.mono);
+    gl.uniform1f(mLoc.uCartoon, values.cartoon);
+    gl.uniform1f(mLoc.uLevels, values.levels);
+    gl.uniform1f(mLoc.uOutline, values.outline);
+    gl.uniform1f(mLoc.uSmooth, values.smooth);
+    gl.uniform1f(mLoc.uCompare, compareOn ? 1.0 : 0.0);
+    gl.uniform1f(mLoc.uSplit, getSplitUV());
+
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return true;
+  }
+
+  function requestStaticRender() {
+    if (sourceKind === 'photo' || sourceKind === 'demo') renderFrame(false);
+  }
+
+  function loop() {
+    rafId = 0;
+    if (sourceKind !== 'camera' || !stream || document.hidden || contextLost) return;
+
+    if (video.currentTime !== lastVideoTime) {
+      lastVideoTime = video.currentTime;
+      if (renderFrame(true)) {
+        fpsFrames++;
+        const now = performance.now();
+        if (now - fpsLast >= 700) {
+          const fps = Math.round((fpsFrames * 1000) / (now - fpsLast));
+          $('fps').textContent = `${fps} fps`;
+          fpsFrames = 0;
+          fpsLast = now;
+        }
+      }
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startLoop() {
+    cancelAnimationFrame(rafId);
+    fpsFrames = 0;
+    fpsLast = performance.now();
+    lastVideoTime = -1;
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ---- UI helpers ----
+  function setStatus(text, kind) {
+    $('status').textContent = text;
+    $('statusDot').className = 'dot' + (kind === 'live' ? ' live' : kind === 'photo' ? ' photo' : kind === 'error' ? ' error' : '');
+  }
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function showStage() { $('landing').classList.add('hidden'); }
+  function showLanding() { $('landing').classList.remove('hidden'); }
+
+  function stopStream() {
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+    video.pause();
+    video.srcObject = null;
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+    temporalPrimed = false;
+  }
+
+  function releaseImage() {
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl);
+      objectUrl = null;
+    }
+    image = null;
+  }
+
+  function stopAll() {
+    stopStream();
+    releaseImage();
+    sourceKind = 'none';
+    texW = texH = 0;
+    $('fps').textContent = '';
+    setStatus('Camera off', 'idle');
+    setTuneOpen(false);
+    setCompare(false);
+    if (!contextLost) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    showLanding();
+  }
+
+  // ---- Presets ----
+  function applyPreset(name) {
+    if (!PRESETS[name]) return;
+    activePreset = name;
+    values = { ...PRESETS[name] };
+    syncControlsFromValues();
+    document.querySelectorAll('[data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === name);
+    });
+    requestStaticRender();
+  }
+
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+  });
+
+  // ---- Camera ----
+  async function startCamera(requestedFacing) {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera access requires HTTPS or http://localhost in a supported browser.');
+      }
+      if (requestedFacing) facingMode = requestedFacing;
+      stopStream();
+      releaseImage();
+
+      const idealW = Math.min(maxDim, 1920);
+      const idealH = Math.round(idealW * (9 / 16));
+      let s;
+      try {
+        s = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: idealW }, height: { ideal: idealH } },
+          audio: false
+        });
+      } catch (e) {
+        if (e.name === 'OverconstrainedError' || e.name === 'NotFoundError') {
+          s = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } else {
+          throw e;
+        }
+      }
+
+      stream = s;
+      sourceKind = 'camera';
+      video.srcObject = stream;
+      await video.play();
+
+      const settings = stream.getVideoTracks()[0]?.getSettings?.() || {};
+      const actualFacing = settings.facingMode || facingMode;
+      showStage();
+      setStatus(`Live camera (${actualFacing === 'user' ? 'front' : 'rear'}) · local`, 'live');
+      temporalPrimed = false;
+      updateCompareOverlay();
+      startLoop();
+    } catch (err) {
+      if (sourceKind === 'none') showLanding();
+      setStatus('Camera off', 'idle');
+      if (err.name === 'NotAllowedError') {
+        toast('Camera permission was denied. Allow camera access in site settings.');
+      } else if (err.name === 'NotReadableError') {
+        toast('Camera is being used by another app.');
+      } else {
+        toast(err.message || 'Could not start camera.');
+      }
+    }
+  }
+
+  $('startBtn').addEventListener('click', () => startCamera());
+  $('flipCam').addEventListener('click', () => {
+    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    if (sourceKind === 'camera') startCamera(facingMode);
+    else toast(`Next start will use the ${facingMode === 'user' ? 'front' : 'rear'} camera.`);
+  });
+  $('stop').addEventListener('click', stopAll);
+
+  // ---- Photo mode ----
+  function openPhoto() { $('file').click(); }
+  $('photo').addEventListener('click', openPhoto);
+  $('heroPhoto').addEventListener('click', openPhoto);
+
+  $('file').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      stopStream();
+      releaseImage();
+      image = img;
+      objectUrl = url;
+      sourceKind = 'photo';
+      showStage();
+      setStatus('Photo preview · local', 'photo');
+      renderFrame(true);
+      $('fps').textContent = `${texW}×${texH}`;
+      updateCompareOverlay();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      toast('Could not open that image. Try JPEG, PNG, or WebP.');
+    };
+    img.src = url;
+  });
+
+  // ---- Offline synthetic foggy highway demo scene ----
+  function loadDemoScene() {
+    const w = 1280, h = 720;
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const ctx = off.getContext('2d');
+
+    // Misty overcast night-fog sky
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.56);
+    sky.addColorStop(0, '#30343a');
+    sky.addColorStop(0.6, '#62666b');
+    sky.addColorStop(1, '#9a9a98');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h * 0.56);
+
+    // Asphalt highway
+    const road = ctx.createLinearGradient(0, h * 0.52, 0, h);
+    road.addColorStop(0, '#8d8f90');
+    road.addColorStop(0.35, '#474c52');
+    road.addColorStop(1, '#1d2024');
+    ctx.fillStyle = road;
+    ctx.fillRect(0, h * 0.52, w, h * 0.48);
+
+    // Guardrail + shoulder verge
+    ctx.strokeStyle = 'rgba(220, 224, 230, 0.55)';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(510, h * 0.54); ctx.lineTo(15, h * 0.90); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(770, h * 0.54); ctx.lineTo(1265, h * 0.90); ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const t = i / 11;
+      const xL = 510 + (15 - 510) * t;
+      const yL = h * 0.54 + (h * 0.90 - h * 0.54) * t;
+      ctx.fillStyle = 'rgba(90,94,100,0.6)';
+      ctx.fillRect(xL - 2, yL, 4 + t * 5, 10 + t * 18);
+    }
+
+    // Highway lane markings
+    ctx.strokeStyle = 'rgba(235, 238, 242, 0.80)';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(540, h * 0.53); ctx.lineTo(120, h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(740, h * 0.53); ctx.lineTo(1160, h); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(245, 200, 68, 0.76)';
+    ctx.lineWidth = 6;
+    ctx.setLineDash([42, 34]);
+    ctx.beginPath(); ctx.moveTo(640, h * 0.54); ctx.lineTo(640, h); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Car ahead on right lane with glowing red taillights
+    ctx.fillStyle = '#3f444c';
+    ctx.fillRect(720, 392, 138, 76);
+    ctx.fillStyle = '#535862';
+    ctx.fillRect(740, 360, 96, 36);
+    ctx.fillStyle = '#252930';
+    ctx.fillRect(748, 366, 80, 24);
+    for (const tx of [736, 842]) {
+      const rg = ctx.createRadialGradient(tx, 424, 3, tx, 424, 34);
+      rg.addColorStop(0, 'rgba(255, 55, 45, 0.95)');
+      rg.addColorStop(0.4, 'rgba(255, 40, 30, 0.45)');
+      rg.addColorStop(1, 'rgba(255, 40, 30, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(tx, 424, 34, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Hood curve at bottom (gives realistic glare feel)
+    ctx.fillStyle = '#0e0f12';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.87, w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Thick blinding headlight beam scatter on fog
+    const beam = ctx.createRadialGradient(w * 0.45, h * 0.80, 12, w * 0.48, h * 0.68, w * 0.55);
+    beam.addColorStop(0, 'rgba(255, 250, 238, 0.92)');
+    beam.addColorStop(0.32, 'rgba(226, 224, 214, 0.72)');
+    beam.addColorStop(0.68, 'rgba(170, 168, 158, 0.52)');
+    beam.addColorStop(1, 'rgba(120, 118, 112, 0.25)');
+    ctx.fillStyle = beam;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle sensor grain so temporal/spatial denoise can be seen
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    let seed = 4207;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = rand() * 14;
+      d[i] = Math.max(0, Math.min(255, d[i] + n));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    stopStream();
+    releaseImage();
+    image = off;
+    sourceKind = 'demo';
+    showStage();
+    setStatus('Demo scene · synthetic test image', 'photo');
+    if (activePreset === 'off') applyPreset('dense');
+    renderFrame(true);
+    $('fps').textContent = `${texW}×${texH}`;
+    setCompare(true);
+  }
+  $('heroDemo').addEventListener('click', loadDemoScene);
+
+  // ---- Split-screen compare ----
+  function getImageRect() {
+    const sr = $('stage').getBoundingClientRect();
+    if (fillMode || !texW || !texH || sr.width === 0 || sr.height === 0) {
+      return { left: 0, top: 0, width: sr.width, height: sr.height };
+    }
+    const va = sr.width / sr.height;
+    const ia = texW / texH;
+    if (ia > va) {
+      const width = sr.width;
+      const height = width / ia;
+      return { left: 0, top: (sr.height - height) / 2, width, height };
+    }
+    const height = sr.height;
+    const width = height * ia;
+    return { left: (sr.width - width) / 2, top: 0, width, height };
+  }
+
+  // Maps screen-space divider fraction (splitX) to texture UV x, accounting for object-fit: cover cropping
+  function getSplitUV() {
+    if (!fillMode || !texW || !texH) return splitX;
+    const sr = $('stage').getBoundingClientRect();
+    if (sr.width === 0 || sr.height === 0) return splitX;
+    const va = sr.width / sr.height;
+    const ia = texW / texH;
+    if (ia > va) {
+      return Math.max(0, Math.min(1, 0.5 + (splitX - 0.5) * (va / ia)));
+    }
+    return splitX;
+  }
+
+  function updateCompareOverlay() {
+    const ov = $('compareOverlay');
+    if (!compareOn) {
+      ov.classList.remove('visible');
+      return;
+    }
+    const r = getImageRect();
+    ov.style.left = r.left + 'px';
+    ov.style.top = r.top + 'px';
+    ov.style.width = r.width + 'px';
+    ov.style.height = r.height + 'px';
+    ov.classList.add('visible');
+    $('divider').style.left = (splitX * 100).toFixed(2) + '%';
+    $('compareHandle').setAttribute('aria-valuenow', String(Math.round(splitX * 100)));
+  }
+
+  function setCompare(state) {
+    compareOn = state;
+    $('compare').classList.toggle('active', compareOn);
+    $('stage').classList.toggle('comparing', compareOn);
+    updateCompareOverlay();
+    requestStaticRender();
+  }
+
+  $('compare').addEventListener('click', () => setCompare(!compareOn));
+
+  function updateSplitFromClientX(clientX) {
+    const sr = $('stage').getBoundingClientRect();
+    const ir = getImageRect();
+    const rel = clientX - (sr.left + ir.left);
+    splitX = Math.max(0, Math.min(1, ir.width > 0 ? rel / ir.width : 0.5));
+    updateCompareOverlay();
+    requestStaticRender();
+  }
+
+  let dragging = false;
+  $('stage').addEventListener('pointerdown', e => {
+    if (!compareOn) return;
+    if (e.target.closest('.toolbar-wrap, .tune-drawer')) return;
+    dragging = true;
+    $('stage').setPointerCapture(e.pointerId);
+    updateSplitFromClientX(e.clientX);
+  });
+  $('stage').addEventListener('pointermove', e => {
+    if (!compareOn || !dragging) return;
+    updateSplitFromClientX(e.clientX);
+  });
+  $('stage').addEventListener('pointerup', () => { dragging = false; });
+  $('stage').addEventListener('pointercancel', () => { dragging = false; });
+  $('stage').addEventListener('dblclick', e => {
+    if (!compareOn || e.target.closest('.toolbar-wrap, .tune-drawer')) return;
+    splitX = 0.5;
+    updateCompareOverlay();
+    requestStaticRender();
+  });
+
+  $('compareHandle').addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') { splitX = Math.max(0, splitX - 0.04); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { splitX = Math.min(1, splitX + 0.04); e.preventDefault(); }
+    else if (e.key === 'Home') { splitX = 0; e.preventDefault(); }
+    else if (e.key === 'End') { splitX = 1; e.preventDefault(); }
+    else return;
+    updateCompareOverlay();
+    requestStaticRender();
+  });
+
+  // ---- Tune drawer, Fit/Fill, Resolution, Fullscreen, Snapshot, Reset ----
+  function setTuneOpen(open) {
+    $('drawer').classList.toggle('hidden', !open);
+    $('tune').classList.toggle('active', open);
+    $('stage').classList.toggle('tune-open', open);
+  }
+  $('tune').addEventListener('click', () => setTuneOpen($('drawer').classList.contains('hidden')));
+  $('closeTune').addEventListener('click', () => setTuneOpen(false));
+
+  $('fitBtn').addEventListener('click', () => {
+    fillMode = !fillMode;
+    $('stage').classList.toggle('fill', fillMode);
+    $('fitBtn').textContent = fillMode ? 'Fit' : 'Fill';
+    $('fitBtn').classList.toggle('active', fillMode);
+    updateCompareOverlay();
+    requestStaticRender();
+  });
+
+  $('resSelect').addEventListener('change', e => {
+    maxDim = Number(e.target.value);
+    if (sourceKind === 'photo' || sourceKind === 'demo') {
+      renderFrame(true);
+      $('fps').textContent = `${texW}×${texH}`;
+    } else if (sourceKind === 'camera') {
+      temporalPrimed = false;
+      toast(`Max resolution set to ${maxDim}px.`);
+    }
+  });
+
+  async function toggleFullscreen() {
+    try {
+      if (!document.fullscreenElement) await $('stage').requestFullscreen();
+      else await document.exitFullscreen();
+    } catch {
+      toast('Fullscreen is not available in this browser.');
+    }
+  }
+  $('fullscreen').addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', () => {
+    const isFull = Boolean(document.fullscreenElement);
+    $('fullscreen').classList.toggle('active', isFull);
+    $('fullscreen').textContent = isFull ? 'Exit full' : 'Fullscreen';
+    requestAnimationFrame(updateCompareOverlay);
+  });
+
+  $('snapshot').addEventListener('click', () => {
+    const src = getActiveSource();
+    if (!src) { toast('Nothing to save yet.'); return; }
+    if (!renderFrame(src.isLive)) { toast('Could not capture frame.'); return; }
+    canvas.toBlob(blob => {
+      if (!blob) { toast('Image export failed.'); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      a.download = `fog-vision-${compareOn ? 'compare' : activePreset}-${stamp}.png`;
+      a.href = url;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`Saved ${a.download}`);
+    }, 'image/png');
+  });
+
+  $('resetBtn').addEventListener('click', () => {
+    applyPreset('off');
+    toast('Reset to Off.');
+  });
+
+  $('defaultFogBtn').addEventListener('click', () => {
+    values = { ...BALANCED_FOG };
+    clearPresetHighlight();
+    syncControlsFromValues();
+    requestStaticRender();
+    toast('Applied balanced fog tuning.');
+  });
+
+  // ---- Lifecycle & keyboard shortcuts ----
+  window.addEventListener('resize', () => {
+    updateCompareOverlay();
+    requestStaticRender();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else if (sourceKind === 'camera' && stream && !contextLost) {
+      startLoop();
+    }
+  });
+
+  const PRESET_ORDER = ['light', 'dense', 'lane', 'night', 'cartoon', 'off'];
+  document.addEventListener('keydown', e => {
+    if (!$('landing').classList.contains('hidden')) return;
+    if (e.target.matches('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k >= '1' && k <= '6') applyPreset(PRESET_ORDER[Number(k) - 1]);
+    else if (e.code === 'Space' && !e.target.matches('button')) { e.preventDefault(); setCompare(!compareOn); }
+    else if (k === 't') setTuneOpen($('drawer').classList.contains('hidden'));
+    else if (k === 'f') toggleFullscreen();
+    else if (k === 'escape') setTuneOpen(false);
+  });
+
+  // Init
+  applyPreset('off');
+})();
+</script>
+</body>
+</html>
