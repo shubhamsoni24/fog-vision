@@ -2,7 +2,7 @@
 
 A single-file, client-side WebGL camera and photo image-enhancement demo with **3-level real-time Auto Fog detection**, responsive portrait/landscape phone UI, and zero uploads.
 
-**Live demo:** https://fog-vision-kappa.vercel.app  
+**Live demo:** https://fogcam.vercel.app  
 **Repository:** https://github.com/shubhamsoni24/fog-vision
 
 > **Safety notice:** This is an experimental visual-effects demo, not an automotive safety or AI detection system. It cannot see through opaque fog, identify vehicles/lanes, or replace safe driving practices. **Never hold, operate, or watch the screen while driving.** Use only while parked, or have a passenger operate it.
