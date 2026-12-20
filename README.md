@@ -36,11 +36,18 @@ Manual presets (**Edge**, **Night**, **Cartoon**, **Off**) and full slider overr
    - Optional monochrome, cartoon posterization, and Sobel **edge highlight** (visual filter only, not AI lane detection)
    - Pixel-exact GPU **split-screen Compare** (mapped accurately in both **Fit** and **Fill** modes)
 
-### Phone & Desktop UX
-- **Landing page:** Interactive synthetic before/after preview, 3-level Auto starting picker, **Start camera**, **Open photo**, **Try demo scene**, and safety card.
-- **Portrait phone:** Top status/FPS/utility bar, thumb-reachable bottom dock, and a **bottom-sheet Tune drawer** that keeps the upper preview visible while adjusting sliders.
-- **Landscape phone & desktop:** Notch-safe spacing, single-row bottom preset dock, right-side floating **Tune** panel leaving the left preview clear for **Compare**.
-- **Device extras:** **Screen Wake Lock**, hardware **Sensor EV** (exposure compensation) & **Zoom** sliders on supported devices (e.g. Android Chrome), **Save PNG** snapshot export, **Flip** camera, **Fit / Fill**, `640p`–`1080p` processing cap, `webglcontextlost`/`restored` handling, and keyboard shortcuts (`1`–`7` presets, `Space` compare, `T` tune, `F` fullscreen, `Esc` close).
+- **Phone & Desktop UX:**
+  - **Landing page:** Interactive synthetic before/after preview, 3-level Auto starting picker, **Start camera**, **Open photo**, **Try demo scene**, and safety card.
+  - **Portrait phone:** Top status/Fog badge/FPS/utility bar, thumb-reachable bottom dock, and a **bottom-sheet Tune drawer** that keeps the upper preview visible while adjusting sliders.
+  - **Landscape phone & desktop:** Notch-safe spacing, single-row bottom preset dock, right-side floating **Tune** panel leaving the left preview clear for **Compare**.
+- **Extras added:**
+  - **Live GPS Speed & Compass HUD** (opt-in toggle in top bar; `km/h` ↔ `mph` on tap, compass bearing, `±m` accuracy; clearly marked `GPS est.` and passenger-view only at speed).
+  - **Night-Vision Red / Dim UI mode** (moon button or `N` key) to cut cabin glare inside dark vehicles without tinting the camera output.
+  - **Fog Density Status Badge** (`Clear` · `Mist` · `Mod Fog` · `Dense Fog`) driven by the live frame analyzer.
+  - **Warm Amber tint preset** (`Amber` button + slider) that cuts blue headlight dazzle while preserving red taillight chroma.
+  - **Installable PWA** (`manifest.json`, SVG + 192px/512px PNG icons, network-first `sw.js` service worker) so **Add to Home Screen** launches fullscreen.
+  - **Saved preferences** (`localStorage`: starting Auto level, `km/h`/`mph`, `Fit`/`Fill`, Night-dim UI, max resolution — with **Clear prefs** in Tune).
+  - **Device extras:** **Screen Wake Lock**, hardware **Sensor EV** & **Zoom** sliders on supported devices (e.g. Android Chrome), **Save PNG** snapshot export, **Flip** camera, `640p`–`1080p` processing cap, `webglcontextlost`/`restored` handling, and desktop shortcuts (`1`–`8` presets, `Space` compare, `T` tune, `G` GPS, `N` night UI, `F` fullscreen, `Esc` close).
 
 ---
 

@@ -7,6 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Fog Vision — Real-Time WebGL Fog Enhancement</title>
 <style>
   :root {
@@ -938,7 +941,150 @@
 
   @media (max-width: 420px) {
     .telemetry-pill { display: none !important; }
-    .status-pill { max-width: 46vw; }
+    .status-pill { max-width: 40vw; }
+    .icon-btn { width: 32px; height: 32px; }
+  }
+
+  /* ---- #3 Fog Density Status Badge ---- */
+  .fog-badge {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    background: rgba(12, 14, 19, .76);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    white-space: nowrap;
+  }
+  .fog-badge.visible { display: inline-flex; }
+  .fog-badge .fdot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .fog-badge.clear { border-color: rgba(34, 197, 94, .45); color: #bbf7d0; }
+  .fog-badge.clear .fdot { background: #22c55e; }
+  .fog-badge.mist { border-color: rgba(56, 189, 248, .45); color: #bae6fd; }
+  .fog-badge.mist .fdot { background: #38bdf8; }
+  .fog-badge.mod { border-color: rgba(255, 173, 0, .50); color: #fde68a; }
+  .fog-badge.mod .fdot { background: #ffad00; }
+  .fog-badge.dense { border-color: rgba(248, 113, 113, .55); color: #fecaca; }
+  .fog-badge.dense .fdot { background: #f87171; box-shadow: 0 0 8px rgba(248, 113, 113, .8); }
+
+  /* ---- #1 Live GPS Speed & Compass HUD ---- */
+  .speed-hud {
+    position: absolute;
+    left: calc(10px + env(safe-area-inset-left));
+    bottom: calc(114px + env(safe-area-inset-bottom));
+    z-index: 15;
+    display: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 13px;
+    border-radius: 14px;
+    background: rgba(10, 12, 18, .76);
+    border: 1px solid rgba(255, 255, 255, .16);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    cursor: pointer;
+    min-width: 92px;
+    text-align: left;
+  }
+  .speed-hud.visible { display: flex; }
+  .speed-hud.high {
+    border-color: rgba(255, 173, 0, .62);
+    box-shadow: 0 0 18px rgba(255, 173, 0, .18);
+  }
+  .speed-main {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    line-height: 1;
+  }
+  .speed-val {
+    font-size: 32px;
+    font-weight: 820;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -1px;
+    color: var(--text);
+  }
+  .speed-unit {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+  .speed-meta {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .speed-note {
+    font-size: 9.5px;
+    color: var(--gold);
+    display: none;
+  }
+  .speed-hud.high .speed-note { display: block; }
+  .stage.tune-open .speed-hud { opacity: .82; }
+  @media (min-width: 820px), (orientation: landscape) and (min-width: 560px) {
+    .speed-hud { bottom: calc(68px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 819px) and (orientation: portrait) {
+    .stage.tune-open .speed-hud {
+      bottom: auto;
+      top: calc(56px + env(safe-area-inset-top));
+    }
+  }
+
+  /* ---- #2 Night-Vision Red / Dim UI Mode ---- */
+  body.night-ui {
+    --gold: #d9463e;
+    --gold-bright: #ef534a;
+    --gold-dim: rgba(217, 70, 62, .16);
+    --gold-border: rgba(217, 70, 62, .45);
+    --auto: #e06a50;
+    --auto-dim: rgba(217, 70, 62, .14);
+    --auto-border: rgba(217, 70, 62, .42);
+    --text: #e8b8b4;
+    --muted: #b07a76;
+    --subtle: #7f5350;
+    --glass: rgba(16, 6, 6, .84);
+    --glass-strong: rgba(14, 5, 5, .94);
+    --line: rgba(217, 70, 62, .22);
+    --line-strong: rgba(217, 70, 62, .38);
+  }
+  body.night-ui .stage .top-hud,
+  body.night-ui .stage .bottom-dock,
+  body.night-ui .stage .tune-drawer,
+  body.night-ui .stage .speed-hud {
+    filter: brightness(.82);
+  }
+  body.night-ui .preset-btn.is-auto {
+    border-color: rgba(217, 70, 62, .38);
+    color: #f3c4c0;
+  }
+  body.night-ui button.auto-active {
+    background: linear-gradient(135deg, #c93d35, #8f221c);
+    border-color: #e56a62;
+    color: #160504;
+    box-shadow: 0 0 14px rgba(217, 70, 62, .30);
+  }
+  body.night-ui .fog-badge {
+    border-color: rgba(217, 70, 62, .45);
+    color: #f0b8b4;
+  }
+  body.night-ui .icon-btn,
+  body.night-ui .preset-btn,
+  body.night-ui .action-btn {
+    background: rgba(24, 9, 9, .86);
+  }
+  body.night-ui .hero-title {
+    background: linear-gradient(135deg, #f3bbb6 0%, #d9463e 60%, #8f221c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
   }
 
   .toast {
@@ -987,10 +1133,17 @@
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <div class="status-pill"><span class="dot" id="statusDot"></span><span id="status">Camera off</span></div>
+      <div class="fog-badge" id="fogBadge"><span class="fdot"></span><span id="fogBadgeText">Clear</span></div>
       <div class="telemetry-pill" id="telemetryPill"></div>
     </div>
     <div class="top-right">
       <div class="fps-pill" id="fps"></div>
+      <button type="button" class="icon-btn" id="gpsBtn" title="Toggle live GPS speed HUD" aria-label="Toggle GPS speed">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="nightUiBtn" title="Night-vision dim red UI" aria-label="Toggle night dim UI">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
       <button type="button" class="icon-btn" id="flipCam" title="Switch front / rear camera" aria-label="Switch camera">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M15 13a3 3 0 0 1-5.2 2M9 13a3 3 0 0 1 5.2-2"/><path d="M16 11v2h-2M8 15v-2h2"/></svg>
       </button>
@@ -1003,6 +1156,16 @@
     </div>
   </header>
 
+  <!-- Opt-in Live GPS Speed & Compass HUD (tap to switch km/h / mph) -->
+  <button type="button" class="speed-hud" id="speedHud" title="Tap to switch km/h / mph">
+    <div class="speed-main">
+      <span class="speed-val" id="speedVal">--</span>
+      <span class="speed-unit" id="speedUnit">km/h</span>
+    </div>
+    <div class="speed-meta" id="speedMeta">GPS est. · waiting…</div>
+    <div class="speed-note">Passenger view only</div>
+  </button>
+
   <!-- Floating bottom thumb dock -->
   <div class="bottom-dock" id="bottomDock">
     <nav class="preset-strip" aria-label="Fog presets">
@@ -1010,6 +1173,7 @@
       <button type="button" class="preset-btn is-auto" data-preset="autoMed">Auto · Med</button>
       <button type="button" class="preset-btn is-auto" data-preset="autoHeavy">Auto · Heavy</button>
       <span class="strip-sep" aria-hidden="true"></span>
+      <button type="button" class="preset-btn" data-preset="amber">Amber</button>
       <button type="button" class="preset-btn" data-preset="edge">Edge</button>
       <button type="button" class="preset-btn" data-preset="night">Night</button>
       <button type="button" class="preset-btn" data-preset="cartoon">Cartoon</button>
@@ -1094,10 +1258,11 @@
     <div class="drawer-footer">
       <button type="button" class="mini-btn" id="resetBtn">Reset Off</button>
       <button type="button" class="mini-btn" id="reAutoBtn">Auto · Med</button>
+      <button type="button" class="mini-btn" id="clearPrefsBtn">Clear prefs</button>
     </div>
 
     <div class="drawer-hint">
-      Double-click any slider label to reset it. <strong>Edge highlight</strong> is a visual filter only, not AI lane detection. Lowering <strong>Sensor EV</strong> on supported phones prevents blinding headlight fog washout.
+      Double-click any slider label to reset it. <strong>Edge highlight</strong> is a visual filter only, not AI lane detection. Lowering <strong>Sensor EV</strong> on supported phones prevents headlight fog washout. <strong>GPS speed</strong> is an approximate estimate — tap the speed box to toggle km/h ↔ mph.
     </div>
   </aside>
 </main>
@@ -1181,6 +1346,7 @@
     exposure: 1.0,
     gamma: 1.0,
     vibrance: 0,
+    amber: 0,
     temporal: 0,
     spatial: 0,
     edge: 0,
@@ -1193,6 +1359,7 @@
 
   // Manual presets
   const PRESETS = {
+    amber:   { ...NEUTRAL, haze: 0.62, blackPoint: 0.42, contrast: 2.10, flatten: 0.50, glare: 0.62, clarity: 0.34, exposure: 1.24, gamma: 0.68, vibrance: 0.15, amber: 0.85, temporal: 0.34, spatial: 0.34 },
     edge:    { ...NEUTRAL, haze: 0.58, blackPoint: 0.35, contrast: 2.15, flatten: 0.42, glare: 0.35, clarity: 0.35, exposure: 1.25, gamma: 0.68, vibrance: 0.25, temporal: 0.28, spatial: 0.25, edge: 1.25 },
     night:   { ...NEUTRAL, haze: 0.25, blackPoint: 0.18, contrast: 1.90, flatten: 0.55, glare: 0.45, clarity: 0.28, exposure: 1.85, gamma: 0.48, vibrance: 0.22, temporal: 0.55, spatial: 0.50 },
     cartoon: { ...NEUTRAL, contrast: 1.25, flatten: 0.18, exposure: 1.05, gamma: 0.94, vibrance: 0.30, spatial: 0.35, cartoon: 1, levels: 6, outline: 1.20, smooth: 0.55 },
@@ -1266,6 +1433,7 @@
         { key: 'exposure', label: 'Exposure',                     min: 0.4,  max: 3.2, step: 0.05 },
         { key: 'gamma',    label: 'Gamma (< 1 lifts darks)',      min: 0.25, max: 2,   step: 0.01 },
         { key: 'vibrance', label: 'Taillight / color vibrance',   min: 0,    max: 1,   step: 0.01 },
+        { key: 'amber',    label: 'Warm amber night tint',        min: 0,    max: 1,   step: 0.01 },
         { key: 'mono',     label: 'Monochrome',                   min: 0,    max: 1,   step: 0.01 }
       ]
     },
@@ -1288,10 +1456,34 @@
     }
   ];
 
-  // App state
-  let selectedStartAuto = 'autoMed';
-  let activePreset = 'autoMed';
-  let autoMode = 'autoMed'; // 'autoLight' | 'autoMed' | 'autoHeavy' | null
+  // App state (+ saved preferences from localStorage)
+  const PREFS_KEY = 'fogVisionPrefs_v1';
+  function loadPrefs() {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  const savedPrefs = loadPrefs();
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        startAuto: selectedStartAuto,
+        speedUnit,
+        fillMode,
+        nightUI,
+        maxDim
+      }));
+    } catch {}
+  }
+
+  let selectedStartAuto = (savedPrefs.startAuto && savedPrefs.startAuto in AUTO_LEVELS) ? savedPrefs.startAuto : 'autoMed';
+  let speedUnit = savedPrefs.speedUnit === 'mph' ? 'mph' : 'kmh';
+  let nightUI = Boolean(savedPrefs.nightUI);
+  let gpsWatchId = null;
+  let lastSpeedMs = null;
+  let lastHeading = null;
+  let lastAccuracy = null;
+
+  let activePreset = selectedStartAuto;
+  let autoMode = selectedStartAuto; // 'autoLight' | 'autoMed' | 'autoHeavy' | null
   let values = { ...NEUTRAL };
   let autoTarget = { ...NEUTRAL };
   // Scene stats from 48x27 real-time analyzer
@@ -1303,7 +1495,7 @@
   let smoothedAir = [0.90, 0.92, 0.94];
   let lastAnalyzeTime = 0;
 
-  let maxDim = 1280;
+  let maxDim = [640, 960, 1280, 1920].includes(Number(savedPrefs.maxDim)) ? Number(savedPrefs.maxDim) : 1280;
   let facingMode = 'environment';
   let stream = null;
   let image = null;
@@ -1312,7 +1504,7 @@
   let rafId = 0;
   let compareOn = false;
   let splitX = 0.5;
-  let fillMode = false;
+  let fillMode = Boolean(savedPrefs.fillMode);
   let temporalPrimed = false;
   let pingIdx = 0;
   let contextLost = false;
@@ -1550,6 +1742,8 @@
     const afterTag = $('compareAfterTag');
     if (autoMode && AUTO_LEVELS[autoMode]) {
       afterTag.textContent = AUTO_LEVELS[autoMode].label;
+    } else if (activePreset === 'amber') {
+      afterTag.textContent = 'Amber';
     } else if (activePreset === 'edge') {
       afterTag.textContent = 'Edge Boost';
     } else if (activePreset === 'night') {
@@ -1579,6 +1773,22 @@
       $('mNoise').textContent = `${noisePct}%`;
       $('telemetryPill').textContent = `Fog ${fogPct}% · Glare ${glarePct}%`;
     }
+    updateFogBadge();
+  }
+
+  // #3 Glanceable Fog Density Status Badge
+  function updateFogBadge() {
+    const badge = $('fogBadge');
+    const txt = $('fogBadgeText');
+    const active = sourceKind !== 'none';
+    badge.classList.toggle('visible', active);
+    if (!active) return;
+    badge.classList.remove('clear', 'mist', 'mod', 'dense');
+    const f = stats.fog;
+    if (f < 0.22) { badge.classList.add('clear'); txt.textContent = 'Clear'; }
+    else if (f < 0.44) { badge.classList.add('mist'); txt.textContent = 'Mist'; }
+    else if (f < 0.68) { badge.classList.add('mod'); txt.textContent = 'Mod Fog'; }
+    else { badge.classList.add('dense'); txt.textContent = 'Dense Fog'; }
   }
 
   // ---- Real-time 48x27 frame analyzer for Auto Fog levels ----
@@ -1707,6 +1917,7 @@
       exposure: clamp(1.0 + d * cfg.expDark - g * cfg.expBrightCut, 0.72, 2.25),
       gamma: clamp(cfg.gammaBase - d * cfg.gammaDark - f * cfg.gammaFog, 0.36, 1.15),
       vibrance: clamp(cfg.vibBase + f * cfg.vibFog, 0, 0.90),
+      amber: 0,
       temporal: clamp(cfg.tempBase + ns * cfg.tempNoise, 0, 0.85),
       spatial: clamp(cfg.spatBase + ns * cfg.spatNoise, 0, 0.85),
       edge: cfg.edgeFog > 0 ? clamp(cfg.edgeFog * Math.max(0.25, f), 0, 0.45) : 0,
@@ -1814,6 +2025,7 @@
     uniform float uExposure;
     uniform float uGamma;
     uniform float uVibrance;
+    uniform float uAmber;
     uniform float uSpatial;
     uniform float uEdge;
     uniform float uMono;
@@ -1958,6 +2170,20 @@
         c = mix(c, vec3(luminance(c)), uMono);
       }
 
+      // Warm amber night-friendly glare tint (cuts blue dazzle while preserving red taillights)
+      if (uAmber > 0.005) {
+        float lumA = luminance(c);
+        vec3 warm = vec3(
+          min(1.0, lumA * 1.12),
+          lumA * 0.78,
+          lumA * 0.30
+        );
+        // Preserve red brake/tail light chroma strongly so safety cues never wash out
+        float isRed = smoothstep(0.08, 0.30, c.r - max(c.g, c.b));
+        vec3 amberTarget = mix(warm, c, isRed * 0.75);
+        c = clamp(mix(c, amberTarget, uAmber * 0.88), 0.0, 1.0);
+      }
+
       // 8) Cartoon mode & visual edge highlight
       if (uCartoon > 0.5) {
         float l = max(luminance(c), 0.0001);
@@ -2073,7 +2299,7 @@
     for (const n of [
       'uRaw', 'uTex', 'uBlur', 'uPx', 'uAirColor', 'uFogFloor',
       'uHaze', 'uBlackPoint', 'uContrast', 'uFlatten', 'uGlare', 'uClarity',
-      'uExposure', 'uGamma', 'uVibrance', 'uSpatial', 'uEdge', 'uMono',
+      'uExposure', 'uGamma', 'uVibrance', 'uAmber', 'uSpatial', 'uEdge', 'uMono',
       'uCartoon', 'uLevels', 'uOutline', 'uSmooth', 'uCompare', 'uSplit'
     ]) mLoc[n] = gl.getUniformLocation(mainProg, n);
 
@@ -2262,6 +2488,7 @@
     gl.uniform1f(mLoc.uExposure, values.exposure);
     gl.uniform1f(mLoc.uGamma, values.gamma);
     gl.uniform1f(mLoc.uVibrance, values.vibrance);
+    gl.uniform1f(mLoc.uAmber, values.amber);
     gl.uniform1f(mLoc.uSpatial, values.spatial);
     gl.uniform1f(mLoc.uEdge, values.edge);
     gl.uniform1f(mLoc.uMono, values.mono);
@@ -2288,8 +2515,9 @@
     if (video.currentTime !== lastVideoTime) {
       lastVideoTime = video.currentTime;
 
-      // Analyze fog/glare/dark/noise ~3-4 times per second (super cheap!)
-      if (autoMode && now - lastAnalyzeTime > 260) {
+      // Analyze fog/glare/dark/noise periodically (faster in Auto, light in manual so Fog badge stays live)
+      const interval = autoMode ? 260 : 520;
+      if (now - lastAnalyzeTime > interval) {
         lastAnalyzeTime = now;
         analyzeSource(video);
       }
@@ -2426,12 +2654,111 @@
   document.querySelectorAll('[data-start-auto]').forEach(card => {
     card.addEventListener('click', () => {
       selectedStartAuto = card.dataset.startAuto;
-      document.querySelectorAll('[data-start-auto]').forEach(c => {
-        const on = c === card;
-        c.classList.toggle('selected', on);
-        c.setAttribute('aria-checked', String(on));
-      });
+      syncLandingAutoCards();
+      savePrefs();
     });
+  });
+
+  function syncLandingAutoCards() {
+    document.querySelectorAll('[data-start-auto]').forEach(c => {
+      const on = c.dataset.startAuto === selectedStartAuto;
+      c.classList.toggle('selected', on);
+      c.setAttribute('aria-checked', String(on));
+    });
+  }
+
+  // ---- #1 Live GPS Speed & Compass HUD (opt-in) ----
+  function headingToCompass(deg) {
+    if (typeof deg !== 'number' || Number.isNaN(deg)) return '';
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    return dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+  }
+
+  function renderSpeedHud() {
+    const hud = $('speedHud');
+    const on = gpsWatchId !== null;
+    hud.classList.toggle('visible', on);
+    $('gpsBtn').classList.toggle('active', on);
+    if (!on) return;
+
+    $('speedUnit').textContent = speedUnit === 'mph' ? 'mph' : 'km/h';
+    if (typeof lastSpeedMs === 'number' && !Number.isNaN(lastSpeedMs) && lastSpeedMs >= 0) {
+      const val = speedUnit === 'mph' ? lastSpeedMs * 2.23694 : lastSpeedMs * 3.6;
+      const kmh = lastSpeedMs * 3.6;
+      $('speedVal').textContent = String(Math.round(val));
+      hud.classList.toggle('high', kmh >= 40);
+    } else {
+      $('speedVal').textContent = '--';
+      hud.classList.remove('high');
+    }
+
+    const parts = ['GPS est.'];
+    const comp = headingToCompass(lastHeading);
+    if (comp) parts.push(comp);
+    if (typeof lastAccuracy === 'number' && !Number.isNaN(lastAccuracy)) parts.push(`±${Math.round(lastAccuracy)}m`);
+    $('speedMeta').textContent = parts.join(' · ');
+  }
+
+  function stopGps() {
+    if (gpsWatchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+    }
+    gpsWatchId = null;
+    lastSpeedMs = null;
+    lastHeading = null;
+    lastAccuracy = null;
+    renderSpeedHud();
+  }
+
+  function toggleGps() {
+    if (gpsWatchId !== null) {
+      stopGps();
+      toast('GPS speed off');
+      return;
+    }
+    if (!navigator.geolocation) {
+      toast('GPS geolocation is unavailable in this browser.');
+      return;
+    }
+    $('speedMeta').textContent = 'GPS est. · locating…';
+    gpsWatchId = navigator.geolocation.watchPosition(
+      pos => {
+        lastSpeedMs = pos.coords.speed;
+        lastHeading = pos.coords.heading;
+        lastAccuracy = pos.coords.accuracy;
+        renderSpeedHud();
+      },
+      err => {
+        if (err.code === 1) {
+          stopGps();
+          toast('Location permission denied for GPS speed.');
+        } else {
+          $('speedMeta').textContent = 'GPS est. · weak signal';
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+    );
+    renderSpeedHud();
+    toast('GPS speed on (tap box for km/h ↔ mph)');
+  }
+
+  $('gpsBtn').addEventListener('click', toggleGps);
+  $('speedHud').addEventListener('click', () => {
+    speedUnit = speedUnit === 'kmh' ? 'mph' : 'kmh';
+    savePrefs();
+    renderSpeedHud();
+  });
+
+  // ---- #2 Night-Vision Red / Dim UI Mode ----
+  function applyNightUI() {
+    document.body.classList.toggle('night-ui', nightUI);
+    $('nightUiBtn').classList.toggle('active', nightUI);
+  }
+  $('nightUiBtn').addEventListener('click', () => {
+    nightUI = !nightUI;
+    applyNightUI();
+    savePrefs();
+    toast(nightUI ? 'Night-dim red UI on' : 'Standard UI restored');
   });
 
   // ---- UI helpers ----
@@ -2480,6 +2807,8 @@
     texW = texH = 0;
     $('fps').textContent = '';
     setStatus('Camera off', 'idle');
+    updateFogBadge();
+    stopGps();
     setTuneOpen(false);
     setCompare(false);
     if (!contextLost) {
@@ -2721,6 +3050,7 @@
     fillMode = !fillMode;
     $('stage').classList.toggle('fill', fillMode);
     $('fitBtn').classList.toggle('active', fillMode);
+    savePrefs();
     toast(fillMode ? 'Fill screen' : 'Fit frame');
     updateCompareOverlay();
     requestStaticRender();
@@ -2728,6 +3058,7 @@
 
   $('resSelect').addEventListener('change', e => {
     maxDim = Number(e.target.value);
+    savePrefs();
     if (sourceKind === 'photo' || sourceKind === 'demo') {
       renderFrame(true);
       $('fps').textContent = `${texW}×${texH}`;
@@ -2779,6 +3110,22 @@
     applyPreset('autoMed');
   });
 
+  $('clearPrefsBtn').addEventListener('click', () => {
+    try { localStorage.removeItem(PREFS_KEY); } catch {}
+    selectedStartAuto = 'autoMed';
+    speedUnit = 'kmh';
+    fillMode = false;
+    nightUI = false;
+    maxDim = 1280;
+    $('resSelect').value = '1280';
+    $('stage').classList.remove('fill');
+    $('fitBtn').classList.remove('active');
+    applyNightUI();
+    syncLandingAutoCards();
+    renderSpeedHud();
+    toast('Saved preferences cleared');
+  });
+
   // ---- Responsive & lifecycle ----
   window.addEventListener('resize', () => {
     updateCompareOverlay();
@@ -2797,20 +3144,34 @@
   });
 
   // Desktop keyboard shortcuts
-  const KEY_PRESETS = ['autoLight', 'autoMed', 'autoHeavy', 'edge', 'night', 'cartoon', 'off'];
+  const KEY_PRESETS = ['autoLight', 'autoMed', 'autoHeavy', 'amber', 'edge', 'night', 'cartoon', 'off'];
   document.addEventListener('keydown', e => {
     if (!$('landing').classList.contains('hidden')) return;
     if (e.target.matches('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k >= '1' && k <= '7') applyPreset(KEY_PRESETS[Number(k) - 1]);
+    if (k >= '1' && k <= '8') applyPreset(KEY_PRESETS[Number(k) - 1]);
     else if (e.code === 'Space' && !e.target.matches('button')) { e.preventDefault(); setCompare(!compareOn); }
     else if (k === 't') setTuneOpen($('drawer').classList.contains('hidden'));
     else if (k === 'f') toggleFullscreen();
+    else if (k === 'g') toggleGps();
+    else if (k === 'n') { nightUI = !nightUI; applyNightUI(); savePrefs(); }
     else if (k === 'escape') setTuneOpen(false);
   });
 
-  // Initialize starting preset state
+  // Restore saved preferences & initialize
+  $('resSelect').value = String(maxDim);
+  $('stage').classList.toggle('fill', fillMode);
+  $('fitBtn').classList.toggle('active', fillMode);
+  applyNightUI();
+  syncLandingAutoCards();
   applyPreset(selectedStartAuto, true);
+
+  // Register PWA service worker (HTTPS / localhost only)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 })();
 </script>
 </body>
