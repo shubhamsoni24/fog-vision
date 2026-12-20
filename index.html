@@ -3,26 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08080a">
-<title>Fog Vision — Live Enhancement</title>
+<meta name="theme-color" content="#07080b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Fog Vision — Real-Time WebGL Fog Enhancement</title>
 <style>
   :root {
     --gold: #ffad00;
-    --gold-hover: #ffbe2e;
+    --gold-bright: #ffc133;
     --gold-dim: rgba(255, 173, 0, .14);
     --gold-border: rgba(255, 173, 0, .38);
-    --bg: #050507;
-    --glass: rgba(18, 19, 24, .78);
-    --glass-strong: rgba(16, 17, 22, .90);
-    --line: rgba(255, 255, 255, .13);
-    --line-strong: rgba(255, 255, 255, .24);
-    --text: #f5f5f7;
-    --muted: #b5b9c2;
-    --subtle: #7c828f;
+    --auto: #38bdf8;
+    --auto-dim: rgba(56, 189, 248, .15);
+    --auto-border: rgba(56, 189, 248, .42);
+    --bg: #050608;
+    --surface: #0e1015;
+    --glass: rgba(14, 16, 22, .80);
+    --glass-strong: rgba(12, 14, 19, .92);
+    --line: rgba(255, 255, 255, .12);
+    --line-strong: rgba(255, 255, 255, .22);
+    --text: #f5f7fa;
+    --muted: #aeb4c0;
+    --subtle: #767d8a;
+    --ok: #22c55e;
     --danger: #f87171;
   }
 
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
   html, body {
     margin: 0;
@@ -33,168 +41,342 @@
     color: var(--text);
     font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
-    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   button, input, select { font: inherit; color: inherit; }
 
   button {
     border: 1px solid var(--line);
-    background: rgba(34, 35, 42, .88);
+    background: rgba(28, 31, 40, .86);
     color: var(--text);
-    border-radius: 11px;
+    border-radius: 12px;
     padding: 8px 13px;
     cursor: pointer;
     white-space: nowrap;
-    transition: background .15s ease, border-color .15s ease, transform .1s ease, opacity .15s ease;
-    -webkit-tap-highlight-color: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background .15s ease, border-color .15s ease, transform .1s ease, opacity .15s ease, color .15s ease;
   }
 
   button:hover:not(:disabled) {
-    background: rgba(50, 52, 62, .94);
+    background: rgba(42, 46, 58, .95);
     border-color: var(--line-strong);
   }
 
   button:active:not(:disabled) { transform: scale(.96); }
-  button:disabled { opacity: .4; cursor: not-allowed; }
+  button:disabled { opacity: .38; cursor: not-allowed; }
 
   button:focus-visible, select:focus-visible, input:focus-visible {
     outline: 2px solid var(--gold);
     outline-offset: 2px;
   }
 
-  button.active, button.primary {
+  button.primary, button.active {
     background: var(--gold);
     border-color: var(--gold);
     color: #09090b;
-    font-weight: 680;
+    font-weight: 700;
   }
 
-  button.active:hover:not(:disabled), button.primary:hover:not(:disabled) {
-    background: var(--gold-hover);
-    border-color: var(--gold-hover);
+  button.primary:hover:not(:disabled), button.active:hover:not(:disabled) {
+    background: var(--gold-bright);
+    border-color: var(--gold-bright);
+  }
+
+  button.auto-active {
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    border-color: #7dd3fc;
+    color: #05111a;
+    font-weight: 720;
+    box-shadow: 0 0 18px rgba(56, 189, 248, .28);
+  }
+
+  button.ghost {
+    background: transparent;
+    border-color: transparent;
   }
 
   .hidden-file { display: none; }
+  .icon { width: 17px; height: 17px; flex-shrink: 0; }
+  .icon-sm { width: 15px; height: 15px; flex-shrink: 0; }
 
-  /* Full-screen landing screen (matches reference screenshot aesthetic) */
+  /* =========================================================
+     LANDING PAGE (Portrait + Landscape Phone + Desktop)
+     ========================================================= */
   .landing {
     position: fixed;
     inset: 0;
-    z-index: 30;
+    z-index: 40;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background:
+      radial-gradient(ellipse 80% 55% at 50% 0%, rgba(255, 173, 0, .18) 0%, rgba(56, 189, 248, .05) 36%, transparent 72%),
+      radial-gradient(ellipse 90% 60% at 10% 90%, rgba(56, 189, 248, .07) 0%, transparent 60%),
+      var(--bg);
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     padding:
-      calc(24px + env(safe-area-inset-top))
-      calc(22px + env(safe-area-inset-right))
-      calc(28px + env(safe-area-inset-bottom))
-      calc(22px + env(safe-area-inset-left));
-    background:
-      radial-gradient(ellipse 90% 60% at 50% 42%, rgba(92, 58, 6, .28) 0%, rgba(16, 12, 6, .22) 45%, rgba(5, 5, 7, 1) 82%),
-      #050507;
-    text-align: center;
-    overflow-y: auto;
+      calc(20px + env(safe-area-inset-top))
+      calc(18px + env(safe-area-inset-right))
+      calc(24px + env(safe-area-inset-bottom))
+      calc(18px + env(safe-area-inset-left));
   }
 
   .landing.hidden { display: none; }
 
-  .landing-inner {
+  .landing-shell {
     width: 100%;
-    max-width: 420px;
+    max-width: 980px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    align-items: center;
+    margin: auto;
+  }
+
+  .hero-copy {
     display: flex;
     flex-direction: column;
     align-items: center;
+    text-align: center;
   }
 
-  .landing h1 {
-    margin: 0 0 12px;
-    font-size: clamp(34px, 8.5vw, 46px);
-    font-weight: 800;
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--gold-border);
+    background: var(--gold-dim);
     color: var(--gold);
-    letter-spacing: -1px;
-    line-height: 1.08;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: .04em;
+    margin-bottom: 14px;
   }
 
-  .landing-sub {
-    margin: 0 0 22px;
-    color: #d6d9df;
-    font-size: 16px;
-    line-height: 1.48;
+  .hero-title {
+    margin: 0 0 10px;
+    font-size: clamp(36px, 9vw, 56px);
+    font-weight: 820;
+    line-height: 1.04;
+    letter-spacing: -1.4px;
+    background: linear-gradient(135deg, #fff5d6 0%, #ffad00 55%, #ff8a00 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero-sub {
+    margin: 0 0 18px;
+    color: #d2d6df;
+    font-size: clamp(14.5px, 2.2vw, 17px);
+    line-height: 1.5;
+    max-width: 480px;
+  }
+
+  .feature-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    margin-bottom: 20px;
+  }
+
+  .pill {
+    font-size: 12px;
+    color: #d7dce5;
+    background: rgba(255, 255, 255, .055);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  .auto-pick-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+
+  .auto-pick {
+    width: 100%;
+    max-width: 440px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .auto-card {
+    padding: 10px 8px;
+    border-radius: 13px;
+    background: rgba(22, 26, 35, .82);
+    border: 1px solid var(--line);
+    flex-direction: column;
+    gap: 2px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .auto-card strong { font-size: 13.5px; font-weight: 700; }
+  .auto-card span { font-size: 11px; color: var(--muted); line-height: 1.25; }
+
+  .auto-card.selected {
+    background: linear-gradient(180deg, rgba(56, 189, 248, .22), rgba(14, 165, 233, .10));
+    border-color: var(--auto-border);
+    color: #e0f2fe;
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, .2) inset;
+  }
+
+  .auto-card.selected span { color: #bae6fd; }
+
+  .hero-cta-row {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .start-hero {
+    width: 100%;
+    padding: 14px 24px;
+    font-size: 16.5px;
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(255, 173, 0, .24);
+  }
+
+  .secondary-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .secondary-row button {
+    padding: 10px 12px;
+    font-size: 14px;
+    background: rgba(255, 255, 255, .055);
   }
 
   .safety-card {
     width: 100%;
-    margin: 0 0 26px;
-    padding: 13px 16px;
-    border-radius: 14px;
+    max-width: 440px;
+    padding: 11px 14px;
+    border-radius: 13px;
     border: 1px solid var(--gold-border);
-    background: rgba(54, 36, 4, .34);
+    background: rgba(54, 36, 4, .30);
     color: #f3e4c5;
-    font-size: 14.5px;
-    line-height: 1.48;
+    font-size: 12.8px;
+    line-height: 1.45;
+    text-align: left;
   }
 
   .safety-card strong { color: var(--gold); }
 
-  .start-hero {
-    min-width: 196px;
-    padding: 15px 30px;
-    font-size: 17px;
-    border-radius: 14px;
-    font-weight: 720;
-    box-shadow: 0 8px 28px rgba(255, 173, 0, .24);
-    margin-bottom: 18px;
+  /* Visual preview card on landing */
+  .hero-visual {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .hero-links {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    flex-wrap: wrap;
-    margin-bottom: 28px;
+  .preview-frame {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .65);
+    background: #111;
   }
 
-  .link-btn {
-    background: transparent;
-    border: none;
-    padding: 4px 2px;
-    color: #d89b1e;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    font-size: 14.5px;
-    border-radius: 6px;
+  .preview-frame canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
   }
 
-  .link-btn:hover:not(:disabled) {
-    background: transparent;
-    color: var(--gold);
+  .preview-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: rgba(255, 255, 255, .92);
+    box-shadow: 0 0 10px rgba(0, 0, 0, .8);
+    pointer-events: none;
   }
 
-  .link-sep {
-    color: #4b505c;
-    font-size: 13px;
-    user-select: none;
+  .preview-tag {
+    position: absolute;
+    bottom: 10px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 680;
+    background: rgba(0, 0, 0, .64);
+    border: 1px solid rgba(255, 255, 255, .16);
+    backdrop-filter: blur(6px);
   }
 
-  .landing-foot {
-    margin: 0;
+  .preview-tag.l { left: 10px; color: #f3f4f6; }
+  .preview-tag.r { right: 10px; color: var(--auto); }
+
+  .preview-caption {
+    font-size: 12px;
     color: var(--subtle);
-    font-size: 12.5px;
-    line-height: 1.5;
-    max-width: 340px;
+    text-align: center;
   }
 
   .webgl-error {
-    color: var(--danger);
-    font-size: 14px;
     margin-top: 12px;
+    color: var(--danger);
+    font-size: 13.5px;
     display: none;
   }
 
-  /* Full-bleed live viewer */
+  /* Two-column landing on desktop & landscape phones */
+  @media (min-width: 820px), (orientation: landscape) and (min-width: 600px) {
+    .landing-shell {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+      gap: 28px;
+    }
+    .hero-copy {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .feature-pills { justify-content: flex-start; }
+    .hero-visual { display: flex; }
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    .landing { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .hero-badge { margin-bottom: 6px; padding: 3px 10px; font-size: 11px; }
+    .hero-title { font-size: 30px; margin-bottom: 6px; }
+    .hero-sub { font-size: 13px; margin-bottom: 10px; }
+    .feature-pills { display: none; }
+    .auto-pick { margin-bottom: 10px; gap: 6px; }
+    .auto-card { padding: 7px 6px; }
+    .hero-cta-row { flex-direction: row; margin-bottom: 10px; max-width: none; }
+    .start-hero { flex: 1.2; padding: 10px 14px; font-size: 14.5px; }
+    .secondary-row { flex: 1; }
+    .secondary-row button { padding: 8px 8px; font-size: 13px; }
+    .safety-card { font-size: 11.5px; padding: 8px 10px; max-width: none; }
+    .preview-caption { font-size: 11px; }
+  }
+
+  /* =========================================================
+     LIVE VIEWER STAGE (Full-bleed, Portrait & Landscape)
+     ========================================================= */
   .stage {
     position: fixed;
     inset: 0;
@@ -209,12 +391,6 @@
     cursor: ew-resize;
   }
 
-  .stage:fullscreen {
-    width: 100vw;
-    height: 100vh;
-    background: #000;
-  }
-
   .stage canvas {
     position: absolute;
     inset: 0;
@@ -225,95 +401,52 @@
     background: #000;
   }
 
-  .stage.fill canvas {
-    object-fit: cover;
-  }
+  .stage.fill canvas { object-fit: cover; }
 
-  /* Floating top toolbar */
-  .toolbar-wrap {
+  /* Floating Top HUD */
+  .top-hud {
     position: absolute;
-    top: env(safe-area-inset-top);
-    left: env(safe-area-inset-left);
-    right: env(safe-area-inset-right);
-    z-index: 12;
-    padding: 8px 10px 6px;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, .72) 0%, rgba(0, 0, 0, .34) 72%, rgba(0, 0, 0, 0) 100%);
-    pointer-events: none;
-  }
-
-  .toolbar {
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 16;
     display: flex;
     align-items: center;
-    gap: 7px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    pointer-events: auto;
-    padding-bottom: 2px;
-  }
-
-  .toolbar::-webkit-scrollbar { display: none; }
-
-  .toolbar button {
-    padding: 8px 13px;
-    font-size: 14px;
-    border-radius: 10px;
-    background: rgba(26, 27, 33, .82);
-    border-color: rgba(255, 255, 255, .14);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    flex-shrink: 0;
-  }
-
-  .toolbar button.active {
-    background: var(--gold);
-    border-color: var(--gold);
-    color: #09090b;
-  }
-
-  .toolbar-sep {
-    width: 1px;
-    height: 22px;
-    background: rgba(255, 255, 255, .20);
-    margin: 0 2px;
-    flex-shrink: 0;
-  }
-
-  /* HUD badges (kept clear of toolbar & drawer) */
-  .hud-fps {
-    position: absolute;
-    top: calc(56px + env(safe-area-inset-top));
-    right: calc(12px + env(safe-area-inset-right));
-    z-index: 10;
-    color: var(--gold);
-    font-size: 13px;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    background: rgba(0, 0, 0, .54);
-    border: 1px solid rgba(255, 255, 255, .10);
-    border-radius: 999px;
-    padding: 3px 9px;
-    backdrop-filter: blur(8px);
+    justify-content: space-between;
+    gap: 8px;
+    padding:
+      calc(8px + env(safe-area-inset-top))
+      calc(10px + env(safe-area-inset-right))
+      12px
+      calc(10px + env(safe-area-inset-left));
+    background: linear-gradient(to bottom, rgba(0, 0, 0, .74) 0%, rgba(0, 0, 0, .30) 68%, rgba(0, 0, 0, 0) 100%);
     pointer-events: none;
   }
 
-  .hud-fps:empty { display: none; }
+  .top-left, .top-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+    min-width: 0;
+  }
 
-  .hud-status {
-    position: absolute;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    left: calc(12px + env(safe-area-inset-left));
-    z-index: 10;
+  .status-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: rgba(0, 0, 0, .58);
+    background: rgba(12, 14, 19, .72);
     border: 1px solid rgba(255, 255, 255, .14);
     border-radius: 999px;
-    padding: 4px 10px;
+    padding: 5px 10px;
     font-size: 12px;
-    color: #e5e7eb;
-    backdrop-filter: blur(8px);
-    pointer-events: none;
+    font-weight: 560;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    max-width: 52vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .dot {
@@ -323,20 +456,62 @@
     background: #6b7280;
     flex-shrink: 0;
   }
-
-  .dot.live { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, .8); }
+  .dot.live { background: var(--ok); box-shadow: 0 0 8px rgba(34, 197, 94, .85); }
   .dot.photo { background: var(--gold); }
   .dot.error { background: var(--danger); }
 
-  /* True split-screen compare overlay */
+  .telemetry-pill {
+    background: rgba(12, 14, 19, .72);
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--auto);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: none;
+  }
+  .telemetry-pill.visible { display: inline-flex; align-items: center; gap: 6px; }
+
+  .fps-pill {
+    background: rgba(12, 14, 19, .72);
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .fps-pill:empty { display: none; }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 999px;
+    background: rgba(18, 20, 27, .76);
+    border: 1px solid rgba(255, 255, 255, .15);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .icon-btn.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #09090b;
+  }
+
+  /* Split-screen Compare overlay */
   .compare-overlay {
     position: absolute;
-    z-index: 6;
+    z-index: 8;
     display: none;
     pointer-events: none;
     overflow: hidden;
   }
-
   .compare-overlay.visible { display: block; }
 
   .compare-line {
@@ -347,7 +522,7 @@
     width: 2.5px;
     transform: translateX(-50%);
     background: rgba(255, 255, 255, .96);
-    box-shadow: 0 0 10px rgba(0, 0, 0, .9);
+    box-shadow: 0 0 12px rgba(0, 0, 0, .92);
   }
 
   .compare-handle {
@@ -355,17 +530,15 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
     background: #fff;
-    color: #111;
-    border: 1.5px solid rgba(0, 0, 0, .25);
-    box-shadow: 0 3px 14px rgba(0, 0, 0, .6);
-    display: grid;
-    place-items: center;
+    color: #0d0f12;
+    border: 2px solid rgba(0, 0, 0, .2);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .65);
     font-size: 16px;
-    font-weight: 700;
+    font-weight: 800;
     padding: 0;
     pointer-events: auto;
     cursor: ew-resize;
@@ -373,39 +546,140 @@
 
   .compare-tag {
     position: absolute;
-    bottom: 14px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-size: 11.5px;
-    font-weight: 650;
+    top: calc(56px + env(safe-area-inset-top));
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
     background: rgba(0, 0, 0, .62);
     border: 1px solid rgba(255, 255, 255, .16);
     backdrop-filter: blur(6px);
   }
+  .compare-tag.before { left: 10px; color: #f3f4f6; }
+  .compare-tag.after { right: 10px; color: var(--gold); }
 
-  .compare-tag.before { left: 12px; color: #f3f4f6; }
-  .compare-tag.after { right: 12px; color: var(--gold); }
+  /* Floating Bottom Thumb Dock */
+  .bottom-dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 16;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding:
+      14px
+      calc(10px + env(safe-area-inset-right))
+      calc(10px + env(safe-area-inset-bottom))
+      calc(10px + env(safe-area-inset-left));
+    background: linear-gradient(to top, rgba(0, 0, 0, .82) 0%, rgba(0, 0, 0, .44) 68%, rgba(0, 0, 0, 0) 100%);
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
 
-  /* Floating translucent Tune drawer (matches reference screenshots) */
+  .bottom-dock > * { pointer-events: auto; }
+
+  .preset-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    padding-bottom: 1px;
+  }
+  .preset-strip::-webkit-scrollbar { display: none; }
+
+  .preset-btn {
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 999px;
+    background: rgba(19, 22, 30, .84);
+    border: 1px solid rgba(255, 255, 255, .14);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    scroll-snap-align: start;
+    flex-shrink: 0;
+  }
+
+  .preset-btn.is-auto {
+    border-color: rgba(56, 189, 248, .32);
+    color: #dbeafe;
+  }
+
+  .strip-sep {
+    width: 1px;
+    height: 20px;
+    background: rgba(255, 255, 255, .18);
+    flex-shrink: 0;
+    margin: 0 2px;
+  }
+
+  .action-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .action-btn {
+    padding: 9px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 12px;
+    background: rgba(22, 25, 34, .88);
+    border: 1px solid rgba(255, 255, 255, .13);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .action-btn.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #09090b;
+  }
+
+  /* =========================================================
+     TUNE DRAWER (Bottom sheet in Portrait, Side panel in Landscape/Desktop)
+     ========================================================= */
   .tune-drawer {
     position: absolute;
-    top: calc(58px + env(safe-area-inset-top));
-    right: calc(10px + env(safe-area-inset-right));
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    width: min(350px, calc(100vw - 20px));
-    z-index: 15;
+    z-index: 22;
     background: var(--glass-strong);
     border: 1px solid rgba(255, 255, 255, .16);
-    border-radius: 16px;
-    padding: 14px 16px 16px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 -10px 42px rgba(0, 0, 0, .68);
     overflow-y: auto;
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 18px 44px rgba(0, 0, 0, .62);
+    overscroll-behavior: contain;
     scrollbar-width: thin;
+
+    /* Default: portrait phone bottom sheet — keeps top 44%+ of live camera visible! */
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 55dvh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    padding:
+      8px
+      calc(16px + env(safe-area-inset-right))
+      calc(18px + env(safe-area-inset-bottom))
+      calc(16px + env(safe-area-inset-left));
   }
 
   .tune-drawer.hidden { display: none; }
+
+  .sheet-grip {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .28);
+    margin: 2px auto 10px;
+  }
 
   .drawer-head {
     display: flex;
@@ -419,9 +693,9 @@
 
   .drawer-title {
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .09em;
+    font-weight: 760;
     text-transform: uppercase;
+    letter-spacing: .09em;
     color: var(--muted);
   }
 
@@ -432,7 +706,7 @@
   }
 
   .res-select {
-    background: rgba(34, 36, 44, .92);
+    background: rgba(34, 37, 46, .94);
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 4px 7px;
@@ -446,49 +720,93 @@
     border-radius: 8px;
   }
 
-  .control { margin: 0 0 13px; }
+  .auto-status-box {
+    display: none;
+    margin-bottom: 12px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid var(--auto-border);
+    background: var(--auto-dim);
+    font-size: 12px;
+    color: #e0f2fe;
+  }
+  .auto-status-box.visible { display: block; }
+
+  .auto-status-title {
+    font-weight: 700;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .meters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .meter {
+    background: rgba(0, 0, 0, .28);
+    border-radius: 8px;
+    padding: 4px 6px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .meter span { display: block; font-size: 10px; color: #93c5fd; }
+  .meter strong { font-size: 12.5px; color: #fff; }
+
+  .section-hdr {
+    font-size: 10.5px;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--subtle);
+    margin: 14px 0 8px;
+  }
+  .section-hdr:first-of-type { margin-top: 2px; }
+
+  .hw-section { display: none; }
+  .hw-section.visible { display: block; }
+
+  .control { margin: 0 0 11px; }
   .control:last-child { margin-bottom: 0; }
 
   .control-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 4px;
-    font-size: 13.5px;
+    gap: 8px;
+    margin-bottom: 2px;
+    font-size: 13px;
   }
 
-  .control-head label {
-    color: #f0f2f5;
-    cursor: pointer;
-  }
-
+  .control-head label { color: #eef0f4; cursor: pointer; }
   .control-head output {
     color: var(--gold);
     font-variant-numeric: tabular-nums;
-    font-size: 13.5px;
-    font-weight: 620;
-    min-width: 40px;
+    font-size: 12.8px;
+    font-weight: 650;
+    min-width: 38px;
     text-align: right;
   }
 
   input[type="range"] {
     width: 100%;
-    height: 22px;
+    height: 24px;
     margin: 0;
     accent-color: var(--gold);
     cursor: pointer;
     background: transparent;
   }
 
-  /* Custom toggle switch for Cartoon mode */
   .toggle-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 2px 0;
-    font-size: 13.5px;
+    padding: 3px 0;
+    font-size: 13px;
   }
 
   .switch {
@@ -498,24 +816,16 @@
     height: 24px;
     flex-shrink: 0;
   }
-
-  .switch input {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-  }
-
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
   .switch-track {
     position: absolute;
     inset: 0;
-    background: #2f333f;
+    background: #2e3340;
     border: 1px solid var(--line-strong);
     border-radius: 999px;
     cursor: pointer;
     transition: background .16s ease, border-color .16s ease;
   }
-
   .switch-track::after {
     content: "";
     position: absolute;
@@ -527,139 +837,214 @@
     background: #eef0f4;
     transition: transform .16s ease, background .16s ease;
   }
-
   .switch input:checked + .switch-track {
     background: var(--gold);
     border-color: var(--gold);
   }
-
   .switch input:checked + .switch-track::after {
     transform: translateX(20px);
     background: #09090b;
   }
 
-  .control.dimmed {
-    opacity: .4;
-    pointer-events: none;
-  }
+  .control.dimmed { opacity: .4; pointer-events: none; }
 
   .drawer-footer {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
     gap: 8px;
     margin-top: 14px;
     padding-top: 12px;
     border-top: 1px solid var(--line);
   }
+  .drawer-footer button { flex: 1; }
 
   .drawer-hint {
     margin-top: 10px;
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--subtle);
-    line-height: 1.4;
+    line-height: 1.42;
   }
 
-  /* Shift FPS chip left when Tune drawer is open on wide screens */
-  .stage.tune-open .hud-fps {
-    right: calc(min(350px, calc(100vw - 20px)) + 20px + env(safe-area-inset-right));
+  /* Hide bottom dock cleanly when portrait bottom sheet is open */
+  .stage.tune-open .bottom-dock {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px);
   }
 
-  @media (max-width: 600px) {
+  /* Landscape phone & Desktop: right-side floating Tune panel + single-row bottom dock */
+  @media (min-width: 820px), (orientation: landscape) and (min-width: 560px) {
+    .bottom-dock {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding:
+        12px
+        calc(12px + env(safe-area-inset-right))
+        calc(10px + env(safe-area-inset-bottom))
+        calc(12px + env(safe-area-inset-left));
+    }
+
+    .preset-strip { flex: 1; min-width: 0; }
+
+    .action-row {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      flex-direction: row;
+      padding: 8px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+    }
+
     .tune-drawer {
-      left: calc(10px + env(safe-area-inset-left));
+      left: auto;
+      top: calc(54px + env(safe-area-inset-top));
       right: calc(10px + env(safe-area-inset-right));
-      width: auto;
-      top: calc(58px + env(safe-area-inset-top));
-      bottom: calc(12px + env(safe-area-inset-bottom));
+      bottom: calc(62px + env(safe-area-inset-bottom));
+      width: min(330px, 40vw);
+      max-height: none;
+      border-radius: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, .16);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, .68);
+      padding: 12px 14px 14px;
     }
-    .stage.tune-open .hud-fps {
-      display: none;
+
+    .sheet-grip { display: none; }
+
+    /* Keep bottom dock visible in landscape/desktop! */
+    .stage.tune-open .bottom-dock {
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
     }
   }
 
-  @media (max-height: 520px) and (orientation: landscape) {
+  /* Compact tweaks for very short landscape phones */
+  @media (orientation: landscape) and (max-height: 440px) {
+    .top-hud { padding-top: calc(5px + env(safe-area-inset-top)); }
+    .icon-btn { width: 32px; height: 32px; }
+    .preset-btn { padding: 6px 10px; font-size: 12px; }
+    .action-btn { padding: 6px 9px; font-size: 11.5px; }
     .tune-drawer {
-      top: calc(52px + env(safe-area-inset-top));
-      width: min(330px, 48vw);
-      bottom: calc(10px + env(safe-area-inset-bottom));
-      padding: 10px 13px 12px;
+      top: calc(44px + env(safe-area-inset-top));
+      bottom: calc(52px + env(safe-area-inset-bottom));
+      width: min(310px, 42vw);
     }
-    .toolbar button {
-      padding: 6px 11px;
-      font-size: 13px;
-    }
-    .control { margin-bottom: 9px; }
+  }
+
+  @media (max-width: 420px) {
+    .telemetry-pill { display: none !important; }
+    .status-pill { max-width: 46vw; }
   }
 
   .toast {
     position: fixed;
-    z-index: 50;
+    z-index: 60;
     left: 50%;
-    bottom: calc(20px + env(safe-area-inset-bottom));
-    transform: translateX(-50%) translateY(10px);
-    background: rgba(24, 26, 33, .95);
+    top: calc(56px + env(safe-area-inset-top));
+    transform: translateX(-50%) translateY(-8px);
+    background: rgba(20, 23, 31, .95);
     border: 1px solid var(--line-strong);
     color: var(--text);
-    padding: 10px 16px;
-    border-radius: 12px;
-    font-size: 13.5px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .65);
+    padding: 9px 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .65);
     opacity: 0;
     pointer-events: none;
     transition: opacity .2s ease, transform .2s ease;
     max-width: min(92vw, 440px);
     text-align: center;
   }
-
-  .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
 
 <input class="hidden-file" id="file" type="file" accept="image/*">
 
-<!-- Full-bleed live WebGL viewer -->
+<!-- ================= LIVE VIEWER ================= -->
 <main class="stage" id="stage" aria-label="Fog Vision live preview">
   <canvas id="out"></canvas>
 
+  <!-- True split-screen compare overlay -->
   <div class="compare-overlay" id="compareOverlay">
     <div class="compare-line" id="divider">
       <button type="button" class="compare-handle" id="compareHandle" role="slider" aria-label="Split comparison slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">↔</button>
     </div>
     <div class="compare-tag before">Original</div>
-    <div class="compare-tag after">Enhanced</div>
+    <div class="compare-tag after" id="compareAfterTag">Enhanced</div>
   </div>
 
-  <div class="toolbar-wrap">
-    <nav class="toolbar" aria-label="Enhancement presets and controls">
-      <button type="button" data-preset="light">Light fog</button>
-      <button type="button" data-preset="dense">Dense fog</button>
-      <button type="button" data-preset="lane">Lane assist</button>
-      <button type="button" data-preset="night">Night boost</button>
-      <button type="button" data-preset="cartoon">Cartoon</button>
-      <button type="button" data-preset="off" class="active">Off</button>
-      <span class="toolbar-sep" aria-hidden="true"></span>
-      <button type="button" id="compare">Compare</button>
-      <button type="button" id="tune">Tune</button>
-      <button type="button" id="fullscreen">Fullscreen</button>
-      <button type="button" id="fitBtn" title="Toggle Fit / Fill screen">Fill</button>
-      <button type="button" id="photo">Photo</button>
-      <button type="button" id="snapshot">Save PNG</button>
-      <button type="button" id="flipCam" title="Switch front / rear camera">Flip</button>
-      <button type="button" id="stop">Stop</button>
+  <!-- Floating top bar -->
+  <header class="top-hud">
+    <div class="top-left">
+      <button type="button" class="icon-btn" id="homeBtn" title="Back to start" aria-label="Back to start">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="status-pill"><span class="dot" id="statusDot"></span><span id="status">Camera off</span></div>
+      <div class="telemetry-pill" id="telemetryPill"></div>
+    </div>
+    <div class="top-right">
+      <div class="fps-pill" id="fps"></div>
+      <button type="button" class="icon-btn" id="flipCam" title="Switch front / rear camera" aria-label="Switch camera">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-2H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M15 13a3 3 0 0 1-5.2 2M9 13a3 3 0 0 1 5.2-2"/><path d="M16 11v2h-2M8 15v-2h2"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="fitBtn" title="Toggle Fit / Fill" aria-label="Toggle Fit or Fill">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="fullscreen" title="Fullscreen" aria-label="Fullscreen">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating bottom thumb dock -->
+  <div class="bottom-dock" id="bottomDock">
+    <nav class="preset-strip" aria-label="Fog presets">
+      <button type="button" class="preset-btn is-auto" data-preset="autoLight">Auto · Light</button>
+      <button type="button" class="preset-btn is-auto" data-preset="autoMed">Auto · Med</button>
+      <button type="button" class="preset-btn is-auto" data-preset="autoHeavy">Auto · Heavy</button>
+      <span class="strip-sep" aria-hidden="true"></span>
+      <button type="button" class="preset-btn" data-preset="edge">Edge</button>
+      <button type="button" class="preset-btn" data-preset="night">Night</button>
+      <button type="button" class="preset-btn" data-preset="cartoon">Cartoon</button>
+      <button type="button" class="preset-btn" data-preset="off">Off</button>
     </nav>
+
+    <div class="action-row">
+      <button type="button" class="action-btn" id="compare">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+        <span>Compare</span>
+      </button>
+      <button type="button" class="action-btn" id="tune">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>Tune</span>
+      </button>
+      <button type="button" class="action-btn" id="photo">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <span>Photo</span>
+      </button>
+      <button type="button" class="action-btn" id="snapshot">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Save</span>
+      </button>
+      <button type="button" class="action-btn" id="stop">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        <span>Stop</span>
+      </button>
+    </div>
   </div>
 
-  <div class="hud-fps" id="fps"></div>
-  <div class="hud-status"><span class="dot" id="statusDot"></span><span id="status">Camera off</span></div>
-
-  <aside class="tune-drawer hidden" id="drawer" aria-label="Manual tuning controls">
+  <!-- Tune drawer (Bottom sheet on Portrait phone, Side panel on Landscape/Desktop) -->
+  <aside class="tune-drawer hidden" id="drawer" aria-label="Manual and auto tuning">
+    <div class="sheet-grip" aria-hidden="true"></div>
     <div class="drawer-head">
-      <span class="drawer-title">Manual Tuning</span>
+      <span class="drawer-title">Fog &amp; Optics Tuning</span>
       <div class="drawer-tools">
         <select class="res-select" id="resSelect" aria-label="Max processing resolution">
           <option value="640">640p</option>
@@ -667,39 +1052,115 @@
           <option value="1280" selected>720p+</option>
           <option value="1920">1080p</option>
         </select>
-        <button type="button" class="mini-btn" id="closeTune" aria-label="Close tuning panel">✕</button>
+        <button type="button" class="mini-btn" id="closeTune" aria-label="Close tuning">✕</button>
+      </div>
+    </div>
+
+    <!-- Real-time scene telemetry (shown in Auto modes) -->
+    <div class="auto-status-box" id="autoBox">
+      <div class="auto-status-title">
+        <span id="autoLabel">Auto · Medium active</span>
+        <span style="font-weight:500;font-size:11px;color:#bae6fd">live analysis</span>
+      </div>
+      <div class="meters">
+        <div class="meter"><span>FOG</span><strong id="mFog">--%</strong></div>
+        <div class="meter"><span>GLARE</span><strong id="mGlare">--%</strong></div>
+        <div class="meter"><span>DARK</span><strong id="mDark">--%</strong></div>
+        <div class="meter"><span>NOISE</span><strong id="mNoise">--%</strong></div>
+      </div>
+    </div>
+
+    <!-- Hardware camera controls (only shown when device exposes them) -->
+    <div class="hw-section" id="hwSection">
+      <div class="section-hdr">Camera Hardware</div>
+      <div class="control" id="hwEvWrap" style="display:none">
+        <div class="control-head">
+          <label for="hwEv">Sensor EV (cut fog glare)</label>
+          <output id="hwEvVal">0.0</output>
+        </div>
+        <input id="hwEv" type="range" step="0.1">
+      </div>
+      <div class="control" id="hwZoomWrap" style="display:none">
+        <div class="control-head">
+          <label for="hwZoom">Optical / Digital Zoom</label>
+          <output id="hwZoomVal">1.0×</output>
+        </div>
+        <input id="hwZoom" type="range" step="0.1">
       </div>
     </div>
 
     <div id="controlsList"></div>
 
     <div class="drawer-footer">
-      <button type="button" class="mini-btn" id="resetBtn">Reset tuning</button>
-      <button type="button" class="mini-btn" id="defaultFogBtn">Balanced fog</button>
+      <button type="button" class="mini-btn" id="resetBtn">Reset Off</button>
+      <button type="button" class="mini-btn" id="reAutoBtn">Auto · Med</button>
     </div>
 
     <div class="drawer-hint">
-      Double-click any slider label to reset it. "Lane / edge highlight" is a visual edge filter only, not AI lane detection.
+      Double-click any slider label to reset it. <strong>Edge highlight</strong> is a visual filter only, not AI lane detection. Lowering <strong>Sensor EV</strong> on supported phones prevents blinding headlight fog washout.
     </div>
   </aside>
 </main>
 
-<!-- Landing screen -->
-<section class="landing" id="landing" aria-label="Fog Vision welcome">
-  <div class="landing-inner">
-    <h1>Fog Vision</h1>
-    <p class="landing-sub">Real-time fog and low-light enhancement on your phone's rear camera. Everything runs on your device. Nothing is uploaded.</p>
-    <div class="safety-card">
-      <strong>Safety:</strong> For a passenger or a dashboard-mounted phone. The driver should not hold or watch the screen.
+<!-- ================= LANDING PAGE ================= -->
+<section class="landing" id="landing" aria-label="Welcome to Fog Vision">
+  <div class="landing-shell">
+    <div class="hero-copy">
+      <div class="hero-badge">● Real-time WebGL · 3-Level Auto Fog</div>
+      <h1 class="hero-title">Fog Vision</h1>
+      <p class="hero-sub">
+        Live fog-veil flattening, headlight glare control, and low-light enhancement processed entirely on your device. Nothing is uploaded.
+      </p>
+
+      <div class="feature-pills">
+        <span class="pill">Adaptive black-point dehaze</span>
+        <span class="pill">Glare guard + taillight color</span>
+        <span class="pill">Temporal denoise</span>
+      </div>
+
+      <div class="auto-pick-label">Choose starting Auto fog level</div>
+      <div class="auto-pick" role="radiogroup" aria-label="Starting auto fog level">
+        <button type="button" class="auto-card" data-start-auto="autoLight" aria-checked="false">
+          <strong>Auto · Light</strong>
+          <span>Gentle mist &amp; natural color</span>
+        </button>
+        <button type="button" class="auto-card selected" data-start-auto="autoMed" aria-checked="true">
+          <strong>Auto · Med</strong>
+          <span>Balanced fog &amp; glare cut</span>
+        </button>
+        <button type="button" class="auto-card" data-start-auto="autoHeavy" aria-checked="false">
+          <strong>Auto · Heavy</strong>
+          <span>Max contrast &amp; denoise</span>
+        </button>
+      </div>
+
+      <div class="hero-cta-row">
+        <button type="button" class="primary start-hero" id="startBtn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Start camera
+        </button>
+        <div class="secondary-row">
+          <button type="button" id="heroPhoto">Open photo</button>
+          <button type="button" id="heroDemo">Try demo scene</button>
+        </div>
+      </div>
+
+      <div class="safety-card">
+        <strong>Safety notice:</strong> Experimental visual-effects demo — not an automotive safety or AI detection system.
+        It cannot see through opaque fog. <strong>Never hold, operate, or watch the screen while driving.</strong> Use only while parked or operated by a passenger.
+      </div>
+      <div class="webgl-error" id="webglError"></div>
     </div>
-    <button type="button" class="primary start-hero" id="startBtn">Start camera</button>
-    <div class="hero-links">
-      <button type="button" class="link-btn" id="heroPhoto">or test with a photo</button>
-      <span class="link-sep" aria-hidden="true">·</span>
-      <button type="button" class="link-btn" id="heroDemo">try demo scene</button>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="preview-frame">
+        <canvas id="heroPreviewCanvas"></canvas>
+        <div class="preview-divider"></div>
+        <div class="preview-tag l">Raw Fog</div>
+        <div class="preview-tag r">Auto · Heavy</div>
+      </div>
+      <div class="preview-caption">Synthetic preview showing local veil flattening, black-point stretch, and red taillight preservation</div>
     </div>
-    <p class="landing-foot">This only enhances what the camera can already see. It does not replace fog lights, low speed or a safe following distance.</p>
-    <div class="webgl-error" id="webglError"></div>
   </div>
 </section>
 
@@ -709,13 +1170,17 @@
 (() => {
   const $ = id => document.getElementById(id);
 
-  // Neutral baseline (all visual processing off)
+  // Neutral baseline
   const NEUTRAL = {
     haze: 0,
+    blackPoint: 0,
     contrast: 1.0,
     flatten: 0,
+    glare: 0,
+    clarity: 0,
     exposure: 1.0,
     gamma: 1.0,
+    vibrance: 0,
     temporal: 0,
     spatial: 0,
     edge: 0,
@@ -726,53 +1191,118 @@
     smooth: 0.55
   };
 
-  // Reference-inspired balanced starting profile (matches slider values in screenshot)
-  const BALANCED_FOG = {
-    haze: 0.60,
-    contrast: 2.50,
-    flatten: 0.30,
-    exposure: 1.55,
-    gamma: 0.48,
-    temporal: 0.30,
-    spatial: 0.30,
-    edge: 0,
-    mono: 0,
-    cartoon: 0,
-    levels: 5,
-    outline: 0.90,
-    smooth: 0.55
-  };
-
-  // Presets (exposure 1.00 = neutral; gamma < 1 lifts dark shadows)
+  // Manual presets
   const PRESETS = {
-    light:   { ...NEUTRAL, haze: 0.40, contrast: 1.75, flatten: 0.25, exposure: 1.20, gamma: 0.72, temporal: 0.25, spatial: 0.22 },
-    dense:   { ...NEUTRAL, haze: 0.95, contrast: 2.75, flatten: 0.55, exposure: 1.45, gamma: 0.58, temporal: 0.35, spatial: 0.40 },
-    lane:    { ...NEUTRAL, haze: 0.65, contrast: 2.35, flatten: 0.42, exposure: 1.32, gamma: 0.64, temporal: 0.28, spatial: 0.25, edge: 1.25 },
-    night:   { ...NEUTRAL, haze: 0.28, contrast: 2.15, flatten: 0.52, exposure: 1.95, gamma: 0.46, temporal: 0.55, spatial: 0.48 },
-    cartoon: { ...NEUTRAL, contrast: 1.20, flatten: 0.15, exposure: 1.05, gamma: 0.95, spatial: 0.35, cartoon: 1, levels: 6, outline: 1.20, smooth: 0.55 },
+    edge:    { ...NEUTRAL, haze: 0.58, blackPoint: 0.35, contrast: 2.15, flatten: 0.42, glare: 0.35, clarity: 0.35, exposure: 1.25, gamma: 0.68, vibrance: 0.25, temporal: 0.28, spatial: 0.25, edge: 1.25 },
+    night:   { ...NEUTRAL, haze: 0.25, blackPoint: 0.18, contrast: 1.90, flatten: 0.55, glare: 0.45, clarity: 0.28, exposure: 1.85, gamma: 0.48, vibrance: 0.22, temporal: 0.55, spatial: 0.50 },
+    cartoon: { ...NEUTRAL, contrast: 1.25, flatten: 0.18, exposure: 1.05, gamma: 0.94, vibrance: 0.30, spatial: 0.35, cartoon: 1, levels: 6, outline: 1.20, smooth: 0.55 },
     off:     { ...NEUTRAL }
   };
 
-  // Slider definitions matching the reference app UI
-  const CONTROLS = [
-    { key: 'haze',     label: 'Haze removal (omega)',          min: 0,    max: 1.2, step: 0.01 },
-    { key: 'contrast', label: 'Max contrast gain',             min: 1,    max: 4,   step: 0.05 },
-    { key: 'flatten',  label: 'Flatten brightness',            min: 0,    max: 1,   step: 0.01 },
-    { key: 'exposure', label: 'Exposure',                      min: 0.4,  max: 3.5, step: 0.05 },
-    { key: 'gamma',    label: 'Gamma (< 1 brighter)',          min: 0.25, max: 2,   step: 0.01 },
-    { key: 'temporal', label: 'Temporal denoise',              min: 0,    max: 0.95, step: 0.01 },
-    { key: 'spatial',  label: 'Spatial denoise',               min: 0,    max: 1,   step: 0.01 },
-    { key: 'edge',     label: 'Lane / edge highlight',         min: 0,    max: 2,   step: 0.01 },
-    { key: 'mono',     label: 'Monochrome',                    min: 0,    max: 1,   step: 0.01 },
-    { key: 'cartoon',  label: 'Cartoon mode',                  type: 'toggle' },
-    { key: 'levels',   label: 'Cartoon tone levels',           min: 2,    max: 12,  step: 1, integer: true, subOf: 'cartoon' },
-    { key: 'outline',  label: 'Cartoon outline strength',      min: 0,    max: 2,   step: 0.01, subOf: 'cartoon' },
-    { key: 'smooth',   label: 'Cartoon smoothing',             min: 0,    max: 1,   step: 0.01, subOf: 'cartoon' }
+  // Three Auto fog level profiles (drive real-time adaptive computation from live frame stats)
+  const AUTO_LEVELS = {
+    autoLight: {
+      label: 'Auto · Light',
+      hazeMul: 0.52, hazeMin: 0.12, hazeMax: 0.62,
+      bpMul: 0.42, bpMax: 0.45,
+      contrastBase: 1.32, contrastFog: 0.72, contrastMax: 2.15,
+      flatBase: 0.16, flatFog: 0.26, flatGlare: 0.18,
+      glareBase: 0.22, glareScale: 0.55,
+      clarityBase: 0.15, clarityFog: 0.25,
+      expDark: 0.48, expBrightCut: 0.10,
+      gammaBase: 0.90, gammaDark: 0.28, gammaFog: 0.12,
+      vibBase: 0.22, vibFog: 0.25,
+      tempBase: 0.14, tempNoise: 0.32,
+      spatBase: 0.10, spatNoise: 0.34,
+      edgeFog: 0.0
+    },
+    autoMed: {
+      label: 'Auto · Med',
+      hazeMul: 0.78, hazeMin: 0.28, hazeMax: 0.95,
+      bpMul: 0.62, bpMax: 0.68,
+      contrastBase: 1.60, contrastFog: 1.05, contrastMax: 2.85,
+      flatBase: 0.32, flatFog: 0.36, flatGlare: 0.24,
+      glareBase: 0.36, glareScale: 0.62,
+      clarityBase: 0.26, clarityFog: 0.42,
+      expDark: 0.72, expBrightCut: 0.16,
+      gammaBase: 0.80, gammaDark: 0.34, gammaFog: 0.18,
+      vibBase: 0.32, vibFog: 0.36,
+      tempBase: 0.24, tempNoise: 0.42,
+      spatBase: 0.20, spatNoise: 0.42,
+      edgeFog: 0.0
+    },
+    autoHeavy: {
+      label: 'Auto · Heavy',
+      hazeMul: 1.02, hazeMin: 0.48, hazeMax: 1.18,
+      bpMul: 0.80, bpMax: 0.88,
+      contrastBase: 2.00, contrastFog: 1.40, contrastMax: 3.60,
+      flatBase: 0.48, flatFog: 0.38, flatGlare: 0.26,
+      glareBase: 0.48, glareScale: 0.65,
+      clarityBase: 0.38, clarityFog: 0.56,
+      expDark: 0.95, expBrightCut: 0.20,
+      gammaBase: 0.70, gammaDark: 0.36, gammaFog: 0.22,
+      vibBase: 0.40, vibFog: 0.42,
+      tempBase: 0.36, tempNoise: 0.48,
+      spatBase: 0.32, spatNoise: 0.48,
+      edgeFog: 0.22 // subtle edge boost when fog is very dense
+    }
+  };
+
+  const CONTROL_SECTIONS = [
+    {
+      title: 'Dehaze & Fog Cut',
+      items: [
+        { key: 'haze',       label: 'Haze removal (omega)',       min: 0,    max: 1.2, step: 0.01 },
+        { key: 'blackPoint', label: 'Fog floor cut (black pt)',   min: 0,    max: 1,   step: 0.01 },
+        { key: 'flatten',    label: 'Flatten glare & veil',       min: 0,    max: 1,   step: 0.01 },
+        { key: 'glare',      label: 'Headlight glare guard',      min: 0,    max: 1,   step: 0.01 },
+        { key: 'contrast',   label: 'Max contrast gain',          min: 1,    max: 4,   step: 0.05 },
+        { key: 'clarity',    label: 'Local detail clarity',       min: 0,    max: 1,   step: 0.01 }
+      ]
+    },
+    {
+      title: 'Exposure & Color',
+      items: [
+        { key: 'exposure', label: 'Exposure',                     min: 0.4,  max: 3.2, step: 0.05 },
+        { key: 'gamma',    label: 'Gamma (< 1 lifts darks)',      min: 0.25, max: 2,   step: 0.01 },
+        { key: 'vibrance', label: 'Taillight / color vibrance',   min: 0,    max: 1,   step: 0.01 },
+        { key: 'mono',     label: 'Monochrome',                   min: 0,    max: 1,   step: 0.01 }
+      ]
+    },
+    {
+      title: 'Denoise & Edges',
+      items: [
+        { key: 'temporal', label: 'Temporal denoise (live)',      min: 0,    max: 0.95, step: 0.01 },
+        { key: 'spatial',  label: 'Spatial denoise (edge-safe)',  min: 0,    max: 1,    step: 0.01 },
+        { key: 'edge',     label: 'Edge highlight (not AI lanes)',min: 0,    max: 2,    step: 0.01 }
+      ]
+    },
+    {
+      title: 'Stylize',
+      items: [
+        { key: 'cartoon', label: 'Cartoon mode', type: 'toggle' },
+        { key: 'levels',  label: 'Cartoon tone levels',      min: 2, max: 12, step: 1, integer: true, subOf: 'cartoon' },
+        { key: 'outline', label: 'Cartoon outline strength', min: 0, max: 2,  step: 0.01, subOf: 'cartoon' },
+        { key: 'smooth',  label: 'Cartoon smoothing',        min: 0, max: 1,  step: 0.01, subOf: 'cartoon' }
+      ]
+    }
   ];
 
   // App state
+  let selectedStartAuto = 'autoMed';
+  let activePreset = 'autoMed';
+  let autoMode = 'autoMed'; // 'autoLight' | 'autoMed' | 'autoHeavy' | null
   let values = { ...NEUTRAL };
-  let activePreset = 'off';
+  let autoTarget = { ...NEUTRAL };
+  // Scene stats from 48x27 real-time analyzer
+  let stats = {
+    fog: 0.5, glare: 0.1, dark: 0.3, noise: 0.15,
+    floor: 0.08, airR: 0.90, airG: 0.92, airB: 0.94
+  };
+  let smoothedFloor = 0.08;
+  let smoothedAir = [0.90, 0.92, 0.94];
+  let lastAnalyzeTime = 0;
+
   let maxDim = 1280;
   let facingMode = 'environment';
   let stream = null;
@@ -790,12 +1320,103 @@
   let fpsLast = performance.now();
   let lastVideoTime = -1;
   let toastTimer = 0;
+  let wakeLock = null;
 
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
   video.setAttribute('playsinline', '');
 
+  // Tiny offscreen 2D canvas for zero-lag real-time fog/glare/noise telemetry
+  const anaCanvas = document.createElement('canvas');
+  anaCanvas.width = 48;
+  anaCanvas.height = 27;
+  const anaCtx = anaCanvas.getContext('2d', { willReadFrequently: true });
+
+  // Draw crisp synthetic hero preview card (matches landing page visual!)
+  function drawSyntheticFogCanvas(canvasEl, enhanceRightHalf) {
+    const w = 800, h = 500;
+    canvasEl.width = w;
+    canvasEl.height = h;
+    const ctx = canvasEl.getContext('2d');
+
+    function paintScene(c, enhanced) {
+      const sky = c.createLinearGradient(0, 0, 0, h * 0.55);
+      sky.addColorStop(0, enhanced ? '#1f252e' : '#63686f');
+      sky.addColorStop(1, enhanced ? '#525b66' : '#a8adaf');
+      c.fillStyle = sky;
+      c.fillRect(0, 0, w, h * 0.55);
+
+      const road = c.createLinearGradient(0, h * 0.52, 0, h);
+      road.addColorStop(0, enhanced ? '#384049' : '#969a9c');
+      road.addColorStop(0.45, enhanced ? '#1e242b' : '#585c60');
+      road.addColorStop(1, enhanced ? '#0e1116' : '#2a2d32');
+      c.fillStyle = road;
+      c.fillRect(0, h * 0.52, w, h * 0.48);
+
+      // Guardrails
+      c.strokeStyle = enhanced ? 'rgba(235,242,250,0.92)' : 'rgba(210,214,218,0.45)';
+      c.lineWidth = enhanced ? 3.5 : 3;
+      c.beginPath(); c.moveTo(315, h * 0.53); c.lineTo(10, h * 0.88); c.stroke();
+      c.beginPath(); c.moveTo(485, h * 0.53); c.lineTo(790, h * 0.88); c.stroke();
+
+      // Road lane markings
+      c.strokeStyle = enhanced ? 'rgba(255,255,255,0.96)' : 'rgba(225,228,232,0.52)';
+      c.lineWidth = 6;
+      c.beginPath(); c.moveTo(335, h * 0.52); c.lineTo(75, h); c.stroke();
+      c.beginPath(); c.moveTo(465, h * 0.52); c.lineTo(725, h); c.stroke();
+
+      c.strokeStyle = enhanced ? 'rgba(255,198,48,0.96)' : 'rgba(230,200,115,0.42)';
+      c.lineWidth = 5;
+      c.setLineDash([28, 22]);
+      c.beginPath(); c.moveTo(400, h * 0.53); c.lineTo(400, h); c.stroke();
+      c.setLineDash([]);
+
+      // Vehicle ahead with crisp red taillights
+      c.fillStyle = enhanced ? '#2c333d' : '#6c7075';
+      c.fillRect(452, 268, 92, 52);
+      c.fillStyle = enhanced ? '#3f4957' : '#7b7f84';
+      c.fillRect(466, 245, 64, 24);
+      c.fillStyle = enhanced ? '#151920' : '#55595e';
+      c.fillRect(472, 250, 52, 16);
+      for (const tx of [463, 533]) {
+        const rg = c.createRadialGradient(tx, 290, 2, tx, 290, enhanced ? 28 : 22);
+        rg.addColorStop(0, enhanced ? 'rgba(255,40,30,1)' : 'rgba(255,70,60,0.72)');
+        rg.addColorStop(1, 'rgba(255,30,20,0)');
+        c.fillStyle = rg;
+        c.beginPath(); c.arc(tx, 290, 28, 0, Math.PI * 2); c.fill();
+      }
+
+      // Fog veil (heavy on left, flattened on right)
+      if (!enhanced) {
+        const fog = c.createRadialGradient(w * 0.44, h * 0.78, 12, w * 0.48, h * 0.62, w * 0.62);
+        fog.addColorStop(0, 'rgba(255,248,232,0.88)');
+        fog.addColorStop(0.35, 'rgba(220,218,210,0.68)');
+        fog.addColorStop(1, 'rgba(130,132,135,0.34)');
+        c.fillStyle = fog;
+        c.fillRect(0, 0, w, h);
+      } else {
+        const subtleFog = c.createRadialGradient(w * 0.44, h * 0.78, 10, w * 0.48, h * 0.62, w * 0.45);
+        subtleFog.addColorStop(0, 'rgba(255,248,232,0.16)');
+        subtleFog.addColorStop(1, 'rgba(130,132,135,0)');
+        c.fillStyle = subtleFog;
+        c.fillRect(0, 0, w, h);
+      }
+    }
+
+    paintScene(ctx, false);
+    if (enhanceRightHalf) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(w / 2, 0, w / 2, h);
+      ctx.clip();
+      paintScene(ctx, true);
+      ctx.restore();
+    }
+  }
+  drawSyntheticFogCanvas($('heroPreviewCanvas'), true);
+
+  // ---- WebGL setup ----
   const canvas = $('out');
   const gl = canvas.getContext('webgl', {
     alpha: false,
@@ -808,7 +1429,7 @@
 
   if (!gl) {
     const errEl = $('webglError');
-    errEl.textContent = 'WebGL is unavailable in this browser or device. Enable hardware acceleration or try a current Chrome, Safari, or Firefox browser.';
+    errEl.textContent = 'WebGL is unavailable in this browser. Enable hardware acceleration or use Chrome, Safari, or Firefox.';
     errEl.style.display = 'block';
     $('startBtn').disabled = true;
     $('heroPhoto').disabled = true;
@@ -816,67 +1437,74 @@
     return;
   }
 
-  // ---- Build Tune controls ----
+  // ---- Build controls UI ----
   const controlsList = $('controlsList');
   const inputs = {};
   const outputs = {};
   const subRows = [];
 
-  for (const item of CONTROLS) {
-    const row = document.createElement('div');
-    row.className = 'control';
-    if (item.subOf) {
-      row.dataset.subOf = item.subOf;
-      subRows.push(row);
+  for (const sec of CONTROL_SECTIONS) {
+    const hdr = document.createElement('div');
+    hdr.className = 'section-hdr';
+    hdr.textContent = sec.title;
+    controlsList.appendChild(hdr);
+
+    for (const item of sec.items) {
+      const row = document.createElement('div');
+      row.className = 'control';
+      if (item.subOf) {
+        row.dataset.subOf = item.subOf;
+        subRows.push(row);
+      }
+
+      if (item.type === 'toggle') {
+        row.innerHTML = `
+          <div class="toggle-row">
+            <label for="r-${item.key}">${item.label}</label>
+            <label class="switch">
+              <input id="r-${item.key}" type="checkbox">
+              <span class="switch-track"></span>
+            </label>
+          </div>`;
+        const inp = row.querySelector('input');
+        inputs[item.key] = inp;
+        inp.addEventListener('change', () => {
+          values[item.key] = inp.checked ? 1 : 0;
+          switchToManual();
+          syncSubRows();
+          requestStaticRender();
+        });
+      } else {
+        const fmt = v => (item.integer ? String(Math.round(v)) : v.toFixed(2));
+        row.innerHTML = `
+          <div class="control-head">
+            <label for="r-${item.key}">${item.label}</label>
+            <output id="v-${item.key}" for="r-${item.key}">${fmt(values[item.key])}</output>
+          </div>
+          <input id="r-${item.key}" type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="${values[item.key]}">`;
+        const inp = row.querySelector('input');
+        const out = row.querySelector('output');
+        inputs[item.key] = inp;
+        outputs[item.key] = out;
+
+        inp.addEventListener('input', () => {
+          values[item.key] = Number(inp.value);
+          out.textContent = fmt(values[item.key]);
+          switchToManual();
+          requestStaticRender();
+        });
+
+        row.querySelector('label').addEventListener('dblclick', () => {
+          values[item.key] = NEUTRAL[item.key];
+          inp.value = values[item.key];
+          out.textContent = fmt(values[item.key]);
+          switchToManual();
+          requestStaticRender();
+        });
+      }
+
+      controlsList.appendChild(row);
     }
-
-    if (item.type === 'toggle') {
-      row.innerHTML = `
-        <div class="toggle-row">
-          <label for="r-${item.key}">${item.label}</label>
-          <label class="switch">
-            <input id="r-${item.key}" type="checkbox">
-            <span class="switch-track"></span>
-          </label>
-        </div>`;
-      const inp = row.querySelector('input');
-      inputs[item.key] = inp;
-      inp.addEventListener('change', () => {
-        values[item.key] = inp.checked ? 1 : 0;
-        clearPresetHighlight();
-        syncSubRows();
-        requestStaticRender();
-      });
-    } else {
-      const fmt = v => (item.integer ? String(Math.round(v)) : v.toFixed(2));
-      row.innerHTML = `
-        <div class="control-head">
-          <label for="r-${item.key}">${item.label}</label>
-          <output id="v-${item.key}" for="r-${item.key}">${fmt(values[item.key])}</output>
-        </div>
-        <input id="r-${item.key}" type="range" min="${item.min}" max="${item.max}" step="${item.step}" value="${values[item.key]}">`;
-      const inp = row.querySelector('input');
-      const out = row.querySelector('output');
-      inputs[item.key] = inp;
-      outputs[item.key] = out;
-
-      inp.addEventListener('input', () => {
-        values[item.key] = Number(inp.value);
-        out.textContent = fmt(values[item.key]);
-        clearPresetHighlight();
-        requestStaticRender();
-      });
-
-      row.querySelector('label').addEventListener('dblclick', () => {
-        values[item.key] = NEUTRAL[item.key];
-        inp.value = values[item.key];
-        out.textContent = fmt(values[item.key]);
-        clearPresetHighlight();
-        requestStaticRender();
-      });
-    }
-
-    controlsList.appendChild(row);
   }
 
   function syncSubRows() {
@@ -886,27 +1514,224 @@
   }
 
   function syncControlsFromValues() {
-    for (const item of CONTROLS) {
-      const inp = inputs[item.key];
-      if (!inp) continue;
-      if (item.type === 'toggle') {
-        inp.checked = values[item.key] > 0.5;
-      } else {
-        inp.value = values[item.key];
-        outputs[item.key].textContent = item.integer
-          ? String(Math.round(values[item.key]))
-          : values[item.key].toFixed(2);
+    for (const sec of CONTROL_SECTIONS) {
+      for (const item of sec.items) {
+        const inp = inputs[item.key];
+        if (!inp) continue;
+        if (item.type === 'toggle') {
+          inp.checked = values[item.key] > 0.5;
+        } else {
+          inp.value = values[item.key];
+          outputs[item.key].textContent = item.integer
+            ? String(Math.round(values[item.key]))
+            : values[item.key].toFixed(2);
+        }
       }
     }
     syncSubRows();
   }
 
-  function clearPresetHighlight() {
+  function switchToManual() {
     activePreset = 'custom';
-    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+    autoMode = null;
+    updatePresetButtons();
+    updateAutoTelemetryUI();
   }
 
-  // ---- WebGL shaders ----
+  function updatePresetButtons() {
+    document.querySelectorAll('[data-preset]').forEach(b => {
+      const p = b.dataset.preset;
+      const isAutoBtn = p in AUTO_LEVELS;
+      b.classList.remove('active', 'auto-active');
+      if (p === activePreset) {
+        b.classList.add(isAutoBtn ? 'auto-active' : 'active');
+      }
+    });
+    const afterTag = $('compareAfterTag');
+    if (autoMode && AUTO_LEVELS[autoMode]) {
+      afterTag.textContent = AUTO_LEVELS[autoMode].label;
+    } else if (activePreset === 'edge') {
+      afterTag.textContent = 'Edge Boost';
+    } else if (activePreset === 'night') {
+      afterTag.textContent = 'Night Boost';
+    } else if (activePreset === 'cartoon') {
+      afterTag.textContent = 'Cartoon';
+    } else if (activePreset === 'off') {
+      afterTag.textContent = 'Off';
+    } else {
+      afterTag.textContent = 'Custom';
+    }
+  }
+
+  function updateAutoTelemetryUI() {
+    const isAuto = Boolean(autoMode);
+    $('autoBox').classList.toggle('visible', isAuto);
+    $('telemetryPill').classList.toggle('visible', isAuto);
+    if (isAuto) {
+      const fogPct = Math.round(stats.fog * 100);
+      const glarePct = Math.round(stats.glare * 100);
+      const darkPct = Math.round(stats.dark * 100);
+      const noisePct = Math.round(stats.noise * 100);
+      $('autoLabel').textContent = `${AUTO_LEVELS[autoMode].label} active`;
+      $('mFog').textContent = `${fogPct}%`;
+      $('mGlare').textContent = `${glarePct}%`;
+      $('mDark').textContent = `${darkPct}%`;
+      $('mNoise').textContent = `${noisePct}%`;
+      $('telemetryPill').textContent = `Fog ${fogPct}% · Glare ${glarePct}%`;
+    }
+  }
+
+  // ---- Real-time 48x27 frame analyzer for Auto Fog levels ----
+  function analyzeSource(srcEl) {
+    if (!anaCtx) return;
+    try {
+      anaCtx.drawImage(srcEl, 0, 0, 48, 27);
+      const data = anaCtx.getImageData(0, 0, 48, 27).data;
+      const n = 48 * 27;
+      const lumHist = new Uint16Array(64);
+      const minHist = new Uint16Array(64);
+      let lumSum = 0, satSum = 0, glareCount = 0;
+      let airRSum = 0, airGSum = 0, airBSum = 0, airCount = 0;
+      let hfSum = 0, hfCount = 0;
+      let prevLum = 0;
+
+      for (let i = 0; i < n; i++) {
+        const idx = i * 4;
+        const r = data[idx] / 255;
+        const g = data[idx + 1] / 255;
+        const b = data[idx + 2] / 255;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const mx = Math.max(r, g, b);
+        const mn = Math.min(r, g, b);
+        const sat = mx > 0.01 ? (mx - mn) / mx : 0;
+
+        lumSum += lum;
+        satSum += sat;
+        if (lum > 0.86) glareCount++;
+
+        const lb = Math.min(63, Math.max(0, (lum * 63) | 0));
+        const mb = Math.min(63, Math.max(0, (mn * 63) | 0));
+        lumHist[lb]++;
+        minHist[mb]++;
+
+        // Sample atmospheric veil tint from bright low-saturation pixels
+        if (lum > 0.55 && sat < 0.28) {
+          airRSum += r; airGSum += g; airBSum += b; airCount++;
+        }
+
+        // Rough flat-region noise indicator
+        if (i % 48 > 0) {
+          const d = Math.abs(lum - prevLum);
+          if (d < 0.09) { hfSum += d; hfCount++; }
+        }
+        prevLum = lum;
+      }
+
+      function percentile(hist, frac) {
+        const target = n * frac;
+        let acc = 0;
+        for (let b = 0; b < 64; b++) {
+          acc += hist[b];
+          if (acc >= target) return b / 63;
+        }
+        return 1;
+      }
+
+      const p10 = percentile(lumHist, 0.10);
+      const p90 = percentile(lumHist, 0.90);
+      const dcP15 = percentile(minHist, 0.15);
+      const lumMean = lumSum / n;
+      const satMean = satSum / n;
+      const spread = Math.max(0.05, p90 - p10);
+      const glareFrac = glareCount / n;
+
+      // Estimate real fog density (0..1): elevated dark channel + low contrast + low saturation
+      const fogDark = Math.max(0, Math.min(1, (dcP15 - 0.04) / 0.50));
+      const fogContrast = Math.max(0, Math.min(1, (0.68 - spread) / 0.52));
+      const fogSat = Math.max(0, Math.min(1, (0.42 - satMean) / 0.34));
+      const fogRaw = Math.max(0, Math.min(1, fogDark * 0.45 + fogContrast * 0.35 + fogSat * 0.20));
+
+      const darkRaw = Math.max(0, Math.min(1, (0.58 - lumMean) / 0.48));
+      const glareRaw = Math.max(0, Math.min(1, glareFrac / 0.20));
+      const hfAvg = hfCount > 0 ? hfSum / hfCount : 0.01;
+      const noiseRaw = Math.max(0, Math.min(1, (hfAvg - 0.008) / 0.036 + darkRaw * 0.38));
+
+      // Safe black-point floor estimate (never crush true dark scenes)
+      const floorRaw = Math.max(0, Math.min(0.46, Math.min(p10, dcP15) * 0.88));
+
+      // Atmospheric airlight color (gentle neutral clamp so tint never goes wild)
+      const ar = airCount > 12 ? airRSum / airCount : 0.90;
+      const ag = airCount > 12 ? airGSum / airCount : 0.92;
+      const ab = airCount > 12 ? airBSum / airCount : 0.94;
+      const aMean = (ar + ag + ab) / 3 || 0.92;
+      const safeAir = [
+        Math.max(0.50, Math.min(0.98, ar * 0.55 + aMean * 0.45)),
+        Math.max(0.50, Math.min(0.98, ag * 0.55 + aMean * 0.45)),
+        Math.max(0.50, Math.min(0.98, ab * 0.55 + aMean * 0.45))
+      ];
+
+      // Smooth EMA so values never pump or flicker
+      const k = sourceKind === 'camera' ? 0.22 : 1.0;
+      stats.fog   += (fogRaw - stats.fog) * k;
+      stats.glare += (glareRaw - stats.glare) * k;
+      stats.dark  += (darkRaw - stats.dark) * k;
+      stats.noise += (noiseRaw - stats.noise) * k;
+      stats.floor += (floorRaw - stats.floor) * k;
+      smoothedFloor += (stats.floor - smoothedFloor) * k;
+      smoothedAir[0] += (safeAir[0] - smoothedAir[0]) * k;
+      smoothedAir[1] += (safeAir[1] - smoothedAir[1]) * k;
+      smoothedAir[2] += (safeAir[2] - smoothedAir[2]) * k;
+
+      if (autoMode && AUTO_LEVELS[autoMode]) {
+        computeAutoTarget(AUTO_LEVELS[autoMode]);
+      }
+      updateAutoTelemetryUI();
+    } catch {
+      // Ignore cross-origin / transient readback issues
+    }
+  }
+
+  function computeAutoTarget(cfg) {
+    const f = stats.fog;
+    const g = stats.glare;
+    const d = stats.dark;
+    const ns = stats.noise;
+
+    autoTarget = {
+      haze: clamp(Math.max(cfg.hazeMin, f * cfg.hazeMul + cfg.hazeMin * 0.35), 0, cfg.hazeMax),
+      blackPoint: clamp(f * cfg.bpMul, 0, cfg.bpMax),
+      contrast: clamp(cfg.contrastBase + f * cfg.contrastFog, 1, cfg.contrastMax),
+      flatten: clamp(cfg.flatBase + f * cfg.flatFog + g * cfg.flatGlare, 0, 0.96),
+      glare: clamp(cfg.glareBase + g * cfg.glareScale, 0, 0.96),
+      clarity: clamp(cfg.clarityBase + f * cfg.clarityFog, 0, 0.95),
+      exposure: clamp(1.0 + d * cfg.expDark - g * cfg.expBrightCut, 0.72, 2.25),
+      gamma: clamp(cfg.gammaBase - d * cfg.gammaDark - f * cfg.gammaFog, 0.36, 1.15),
+      vibrance: clamp(cfg.vibBase + f * cfg.vibFog, 0, 0.90),
+      temporal: clamp(cfg.tempBase + ns * cfg.tempNoise, 0, 0.85),
+      spatial: clamp(cfg.spatBase + ns * cfg.spatNoise, 0, 0.85),
+      edge: cfg.edgeFog > 0 ? clamp(cfg.edgeFog * Math.max(0.25, f), 0, 0.45) : 0,
+      mono: 0,
+      cartoon: 0,
+      levels: 5,
+      outline: 0.9,
+      smooth: 0.55
+    };
+  }
+
+  function stepAutoLerp(immediate) {
+    if (!autoMode) return;
+    const alpha = immediate ? 1.0 : 0.14;
+    for (const k of Object.keys(NEUTRAL)) {
+      values[k] += (autoTarget[k] - values[k]) * alpha;
+    }
+    if (immediate || !$('drawer').classList.contains('hidden')) {
+      syncControlsFromValues();
+    }
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  // ---- WebGL shaders (strict GLSL ES 1.00) ----
   const VERT_SRC = `
     attribute vec2 aPos;
     attribute vec2 aUv;
@@ -917,7 +1742,7 @@
     }
   `;
 
-  // Pass 1: Motion-adaptive temporal denoise into ping-pong FBO
+  // Pass 1: Motion-adaptive temporal denoise
   const TEMPORAL_FRAG = `
     precision mediump float;
     varying vec2 vUv;
@@ -935,14 +1760,13 @@
       vec3 prev = texture2D(uPrev, vUv).rgb;
       vec3 diffVec = abs(curr - prev);
       float diff = max(diffVec.r, max(diffVec.g, diffVec.b));
-      // Fade temporal blend on moving objects to avoid ghosting
       float motion = smoothstep(0.025, 0.16, diff);
       float weight = uTemporal * 0.80 * (1.0 - motion);
       gl_FragColor = vec4(mix(curr, prev, weight), 1.0);
     }
   `;
 
-  // Pass 2: Quarter-res separable Gaussian blur (builds smooth local fog/glare map)
+  // Pass 2: Quarter-resolution separable Gaussian blur (smooth local fog/glare veil map)
   const BLUR_FRAG = `
     precision mediump float;
     varying vec2 vUv;
@@ -959,8 +1783,16 @@
     }
   `;
 
-  // Pass 3: Main dehazing + multi-scale local brightness flattening + adaptive contrast
-  // + glare-safe exposure + shadow-lifting gamma + Sobel edge highlight + cartoon + split compare
+  // Pass 3: Real-world fog pipeline
+  // 1) Bilateral edge-safe spatial denoise
+  // 2) Scene-adaptive dark-channel haze veil removal (uses measured airlight tint)
+  // 3) Fog floor cut (black-point stretch)
+  // 4) Local illumination flattening + headlight glare guard
+  // 5) Mid-radius local detail clarity + contrast gain
+  // 6) Luminance-preserving exposure roll-off + NaN-safe gamma shadow lift
+  // 7) Taillight-preserving vibrance / monochrome
+  // 8) Cartoon stylization & visual Sobel edge highlight
+  // 9) Pixel-exact GPU split-screen compare
   const MAIN_FRAG = `
     precision mediump float;
     varying vec2 vUv;
@@ -970,11 +1802,18 @@
     uniform sampler2D uBlur;
     uniform vec2 uPx;
 
+    uniform vec3 uAirColor;
+    uniform float uFogFloor;
+
     uniform float uHaze;
+    uniform float uBlackPoint;
     uniform float uContrast;
     uniform float uFlatten;
+    uniform float uGlare;
+    uniform float uClarity;
     uniform float uExposure;
     uniform float uGamma;
+    uniform float uVibrance;
     uniform float uSpatial;
     uniform float uEdge;
     uniform float uMono;
@@ -996,15 +1835,12 @@
     }
 
     void main() {
-      // Untouched raw frame on left side of split-screen compare
       if (uCompare > 0.5 && vUv.x < uSplit) {
         gl_FragColor = vec4(texture2D(uRaw, clamp(vUv, vec2(0.001), vec2(0.999))).rgb, 1.0);
         return;
       }
 
       vec3 c0 = texSample(vUv);
-
-      // 3x3 neighborhood for edge-preserving spatial denoise and Sobel edge magnitude
       vec3 cTL = texSample(vUv + vec2(-uPx.x,  uPx.y));
       vec3 cT  = texSample(vUv + vec2(   0.0,  uPx.y));
       vec3 cTR = texSample(vUv + vec2( uPx.x,  uPx.y));
@@ -1016,30 +1852,31 @@
 
       float l0 = luminance(c0);
 
+      // 1) Bilateral-style edge-safe spatial denoise
       vec3 c = c0;
       if (uSpatial > 0.005) {
         float sigma = mix(0.035, 0.18, uSpatial);
         float inv2Sig = 1.0 / (2.0 * sigma * sigma);
         vec3 acc = c0 * 2.0;
         float wsum = 2.0;
-        float diffL;
+        float dl;
         float w;
 
-        diffL = luminance(cT)  - l0; w = exp(-(diffL * diffL) * inv2Sig); acc += cT  * w; wsum += w;
-        diffL = luminance(cB)  - l0; w = exp(-(diffL * diffL) * inv2Sig); acc += cB  * w; wsum += w;
-        diffL = luminance(cL)  - l0; w = exp(-(diffL * diffL) * inv2Sig); acc += cL  * w; wsum += w;
-        diffL = luminance(cR)  - l0; w = exp(-(diffL * diffL) * inv2Sig); acc += cR  * w; wsum += w;
+        dl = luminance(cT)  - l0; w = exp(-(dl * dl) * inv2Sig); acc += cT  * w; wsum += w;
+        dl = luminance(cB)  - l0; w = exp(-(dl * dl) * inv2Sig); acc += cB  * w; wsum += w;
+        dl = luminance(cL)  - l0; w = exp(-(dl * dl) * inv2Sig); acc += cL  * w; wsum += w;
+        dl = luminance(cR)  - l0; w = exp(-(dl * dl) * inv2Sig); acc += cR  * w; wsum += w;
 
-        float d = 0.7;
-        diffL = luminance(cTL) - l0; w = d * exp(-(diffL * diffL) * inv2Sig); acc += cTL * w; wsum += w;
-        diffL = luminance(cTR) - l0; w = d * exp(-(diffL * diffL) * inv2Sig); acc += cTR * w; wsum += w;
-        diffL = luminance(cBL) - l0; w = d * exp(-(diffL * diffL) * inv2Sig); acc += cBL * w; wsum += w;
-        diffL = luminance(cBR) - l0; w = d * exp(-(diffL * diffL) * inv2Sig); acc += cBR * w; wsum += w;
+        float dg = 0.7;
+        dl = luminance(cTL) - l0; w = dg * exp(-(dl * dl) * inv2Sig); acc += cTL * w; wsum += w;
+        dl = luminance(cTR) - l0; w = dg * exp(-(dl * dl) * inv2Sig); acc += cTR * w; wsum += w;
+        dl = luminance(cBL) - l0; w = dg * exp(-(dl * dl) * inv2Sig); acc += cBL * w; wsum += w;
+        dl = luminance(cBR) - l0; w = dg * exp(-(dl * dl) * inv2Sig); acc += cBR * w; wsum += w;
 
         c = mix(c0, acc / wsum, uSpatial * 0.85);
       }
 
-      // Sobel edge gradient on luminance
+      // Sobel edge gradient
       float lTL = luminance(cTL), lT = luminance(cT), lTR = luminance(cTR);
       float lL  = luminance(cL),                    lR  = luminance(cR);
       float lBL = luminance(cBL), lB = luminance(cB), lBR = luminance(cBR);
@@ -1047,37 +1884,54 @@
       float gy = -lTL - 2.0 * lT - lTR + lBL + 2.0 * lB + lBR;
       float edgeMag = sqrt(gx * gx + gy * gy) * 0.25;
 
-      // Smooth local illumination / atmospheric veil map from quarter-res separable blur
+      // Smooth quarter-res local illumination map
       vec3 localIllum = texture2D(uBlur, clamp(vUv, vec2(0.001), vec2(0.999))).rgb;
-      float localLum = max(luminance(localIllum), 0.04);
+      float localLum = max(luminance(localIllum), 0.045);
 
-      // 1) Dark-channel-inspired haze removal (uses neutral airlight blend so bright windows do not turn pink)
+      // 2) Dark-channel-inspired haze veil removal with scene-adaptive airlight color
       if (uHaze > 0.005) {
-        float airScalar = clamp(max(localLum * 1.12, 0.52), 0.52, 0.96);
-        vec3 airColor = mix(vec3(airScalar), localIllum, 0.22);
+        float airL = max(luminance(uAirColor), 0.45);
         float minC = min(c.r, min(c.g, c.b));
-        float trans = clamp(1.0 - uHaze * 0.78 * (minC / max(airScalar, 0.25)), 0.20, 1.0);
-        vec3 dehazed = (c - airColor * (1.0 - trans)) / trans;
-        c = clamp(mix(c, dehazed, clamp(uHaze * 0.82, 0.0, 0.94)), 0.0, 1.0);
+        float trans = clamp(1.0 - uHaze * 0.78 * (minC / airL), 0.18, 1.0);
+        vec3 dehazed = (c - uAirColor * (1.0 - trans)) / trans;
+        c = mix(c, clamp(dehazed, 0.0, 1.0), clamp(uHaze * 0.82, 0.0, 0.94));
       }
 
-      // 2) Local illumination flattening (tames uneven headlight glare & lifts dark fog areas)
+      // 3) Fog floor cut (black-point stretch restores depth eaten by milky gray haze)
+      if (uBlackPoint > 0.005) {
+        float bp = clamp(uFogFloor * uBlackPoint * 1.15, 0.0, 0.42);
+        c = clamp((c - vec3(bp)) / max(1.0 - bp, 0.35), 0.0, 1.0);
+      }
+
+      // 4) Local illumination flattening + headlight glare guard
       if (uFlatten > 0.005) {
-        float gain = clamp(0.46 / localLum, 0.35, uContrast);
-        vec3 flattened = clamp(c * gain, 0.0, 1.0);
-        // Subtle shadow-floor lift + glare roll-off without turning the image flat gray
-        c = clamp(mix(c, flattened, uFlatten * 0.78), 0.0, 1.0);
+        float targetMid = 0.46;
+        float gain = clamp(targetMid / localLum, 0.36, uContrast);
+        vec3 flatC = clamp(c * gain, 0.0, 1.0);
+        c = mix(c, flatC, uFlatten * 0.76);
+      }
+      if (uGlare > 0.005) {
+        float lumNow = max(luminance(c), 0.0001);
+        float knee = 0.58;
+        float excess = max(0.0, lumNow - knee);
+        float compressed = knee + excess / (1.0 + excess * (1.4 + uGlare * 3.0));
+        float glareMask = smoothstep(0.50, 0.92, localLum);
+        float outLum = mix(lumNow, compressed, uGlare * (0.45 + 0.55 * glareMask));
+        c = clamp(c * (outLum / lumNow), 0.0, 1.0);
       }
 
-      // 3) Adaptive local detail contrast (makes road lines & silhouettes pop through haze)
+      // 5) Local detail clarity (mid-radius unsharp mask) + global contrast around midpoint
+      if (uClarity > 0.005) {
+        vec3 detail = c - localIllum;
+        float edgeGate = 1.0 - smoothstep(0.28, 0.65, edgeMag) * 0.5;
+        c = clamp(c + detail * (uClarity * 0.95 * edgeGate), 0.0, 1.0);
+      }
       if (uContrast > 1.005) {
-        vec3 highPass = c - localIllum;
-        float boost = (uContrast - 1.0) * 0.42;
-        c = clamp(c + highPass * boost, 0.0, 1.0);
-        c = clamp((c - 0.48) * (1.0 + (uContrast - 1.0) * 0.26) + 0.48, 0.0, 1.0);
+        float cGain = 1.0 + (uContrast - 1.0) * 0.30;
+        c = clamp((c - 0.47) * cGain + 0.47, 0.0, 1.0);
       }
 
-      // 4) Exposure with luminance-preserving soft shoulder (prevents magenta/cyan clipping)
+      // 6) Luminance-preserving exposure with soft highlight shoulder
       if (abs(uExposure - 1.0) > 0.005) {
         float lum = max(luminance(c), 0.0001);
         float scaled = lum * uExposure;
@@ -1085,16 +1939,26 @@
         c = clamp(c * (mapped / lum), 0.0, 1.0);
       }
 
-      // 5) Gamma (< 1.0 lifts dark shadows, 1.0 = neutral, > 1.0 deepens shadows) — guarded against pow(0) NaN
+      // NaN-safe gamma (< 1.0 lifts dark shadows)
       vec3 safeC = clamp(c, 0.0, 1.0);
       c = mix(vec3(0.0), pow(max(safeC, vec3(0.00001)), vec3(max(uGamma, 0.20))), step(vec3(0.000001), safeC));
 
-      // 6) Optional monochrome
+      // 7) Vibrance with extra protection for red/amber taillights & yellow lane paint
+      if (uVibrance > 0.005) {
+        float l = luminance(c);
+        float mx = max(c.r, max(c.g, c.b));
+        float mn = min(c.r, min(c.g, c.b));
+        float sat = mx - mn;
+        float warmBoost = smoothstep(0.05, 0.26, c.r - c.b) * 0.45;
+        float boost = (1.0 - sat * 0.75) * (uVibrance * 0.75 + warmBoost * uVibrance);
+        c = clamp(mix(vec3(l), c, 1.0 + boost), 0.0, 1.0);
+      }
+
       if (uMono > 0.005) {
         c = mix(c, vec3(luminance(c)), uMono);
       }
 
-      // 7) Cartoon mode (hue-preserving quantization + ink outlines)
+      // 8) Cartoon mode & visual edge highlight
       if (uCartoon > 0.5) {
         float l = max(luminance(c), 0.0001);
         float lv = max(uLevels, 2.0);
@@ -1105,7 +1969,6 @@
         c *= clamp(1.0 - ink * 0.9, 0.0, 1.0);
       }
 
-      // 8) Visual edge highlight (not AI lane detection)
       if (uEdge > 0.005) {
         float e = smoothstep(0.055, 0.21, edgeMag) * uEdge;
         c += vec3(0.14, 0.78, 1.0) * e * 0.85;
@@ -1115,7 +1978,7 @@
     }
   `;
 
-  // ---- WebGL resource management ----
+  // ---- WebGL resource helpers ----
   let quadBuf = null;
   let temporalProg = null, blurProg = null, mainProg = null;
   let tLoc = {}, bLoc = {}, mLoc = {};
@@ -1208,11 +2071,10 @@
 
     mLoc = {};
     for (const n of [
-      'uRaw', 'uTex', 'uBlur', 'uPx',
-      'uHaze', 'uContrast', 'uFlatten', 'uExposure', 'uGamma',
-      'uSpatial', 'uEdge', 'uMono',
-      'uCartoon', 'uLevels', 'uOutline', 'uSmooth',
-      'uCompare', 'uSplit'
+      'uRaw', 'uTex', 'uBlur', 'uPx', 'uAirColor', 'uFogFloor',
+      'uHaze', 'uBlackPoint', 'uContrast', 'uFlatten', 'uGlare', 'uClarity',
+      'uExposure', 'uGamma', 'uVibrance', 'uSpatial', 'uEdge', 'uMono',
+      'uCartoon', 'uLevels', 'uOutline', 'uSmooth', 'uCompare', 'uSplit'
     ]) mLoc[n] = gl.getUniformLocation(mainProg, n);
 
     rawTex = createLinearTex(0, 0);
@@ -1229,8 +2091,7 @@
     const th = Math.max(1, Math.round(srcH * scale));
     if (tw === texW && th === texH && canvas.width === tw && canvas.height === th) return;
 
-    texW = tw;
-    texH = th;
+    texW = tw; texH = th;
     blurW = Math.max(16, Math.round(tw / 4));
     blurH = Math.max(16, Math.round(th / 4));
     canvas.width = tw;
@@ -1251,7 +2112,6 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, blurFbo[i]);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, blurTex[i], 0);
     }
-
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     temporalPrimed = false;
     pingIdx = 0;
@@ -1272,7 +2132,7 @@
     contextLost = true;
     cancelAnimationFrame(rafId);
     rafId = 0;
-    setStatus('Graphics lost — restoring…', 'error');
+    setStatus('Graphics lost…', 'error');
   });
 
   canvas.addEventListener('webglcontextrestored', () => {
@@ -1281,18 +2141,18 @@
       contextLost = false;
       toast('Graphics restored.');
       if (sourceKind === 'camera' && stream) {
-        setStatus(`Live camera · local`, 'live');
+        setStatus('Live camera', 'live');
         startLoop();
       } else if (image) {
-        setStatus(sourceKind === 'demo' ? 'Demo scene · synthetic' : 'Photo preview · local', 'photo');
+        setStatus(sourceKind === 'demo' ? 'Demo scene' : 'Photo preview', 'photo');
         renderFrame(true);
       }
     } catch {
-      setStatus('Could not restore graphics', 'error');
+      setStatus('Graphics error', 'error');
     }
   });
 
-  // ---- Rendering ----
+  // ---- Render pipeline ----
   function getActiveSource() {
     if (sourceKind === 'camera' && stream && video.readyState >= 2 && video.videoWidth > 0) {
       return { el: video, w: video.videoWidth, h: video.videoHeight, isLive: true };
@@ -1320,7 +2180,7 @@
       }
     }
 
-    // Pass 1: Temporal denoise (live camera only)
+    // Pass 1: Temporal denoise (live only)
     let workTex = rawTex;
     if (src.isLive && values.temporal > 0.005) {
       if (uploadNew) {
@@ -1351,14 +2211,13 @@
       temporalPrimed = false;
     }
 
-    // Pass 2: Quarter-resolution separable Gaussian blur (local fog/glare map)
-    const needBlur = values.haze > 0.005 || values.flatten > 0.005 || values.contrast > 1.005;
+    // Pass 2: Quarter-res separable blur (needed for flatten, glare guard, or clarity)
+    const needBlur = values.flatten > 0.005 || values.glare > 0.005 || values.clarity > 0.005;
     if (needBlur) {
       gl.useProgram(blurProg);
       bindQuad(blurProg);
       gl.viewport(0, 0, blurW, blurH);
 
-      // Horizontal wide blur
       gl.bindFramebuffer(gl.FRAMEBUFFER, blurFbo[0]);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, workTex);
@@ -1366,14 +2225,13 @@
       gl.uniform2f(bLoc.dir, 2.2 / blurW, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-      // Vertical wide blur
       gl.bindFramebuffer(gl.FRAMEBUFFER, blurFbo[1]);
       gl.bindTexture(gl.TEXTURE_2D, blurTex[0]);
       gl.uniform2f(bLoc.dir, 0, 2.2 / blurH);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
-    // Pass 3: Main enhancement + split-screen compare directly to canvas
+    // Pass 3: Main shader directly to screen
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, texW, texH);
     gl.useProgram(mainProg);
@@ -1392,11 +2250,18 @@
     gl.uniform1i(mLoc.uBlur, 2);
 
     gl.uniform2f(mLoc.uPx, 1 / texW, 1 / texH);
+    gl.uniform3f(mLoc.uAirColor, smoothedAir[0], smoothedAir[1], smoothedAir[2]);
+    gl.uniform1f(mLoc.uFogFloor, smoothedFloor);
+
     gl.uniform1f(mLoc.uHaze, values.haze);
+    gl.uniform1f(mLoc.uBlackPoint, values.blackPoint);
     gl.uniform1f(mLoc.uContrast, values.contrast);
     gl.uniform1f(mLoc.uFlatten, values.flatten);
+    gl.uniform1f(mLoc.uGlare, values.glare);
+    gl.uniform1f(mLoc.uClarity, values.clarity);
     gl.uniform1f(mLoc.uExposure, values.exposure);
     gl.uniform1f(mLoc.uGamma, values.gamma);
+    gl.uniform1f(mLoc.uVibrance, values.vibrance);
     gl.uniform1f(mLoc.uSpatial, values.spatial);
     gl.uniform1f(mLoc.uEdge, values.edge);
     gl.uniform1f(mLoc.uMono, values.mono);
@@ -1419,12 +2284,20 @@
     rafId = 0;
     if (sourceKind !== 'camera' || !stream || document.hidden || contextLost) return;
 
+    const now = performance.now();
     if (video.currentTime !== lastVideoTime) {
       lastVideoTime = video.currentTime;
+
+      // Analyze fog/glare/dark/noise ~3-4 times per second (super cheap!)
+      if (autoMode && now - lastAnalyzeTime > 260) {
+        lastAnalyzeTime = now;
+        analyzeSource(video);
+      }
+      if (autoMode) stepAutoLerp(false);
+
       if (renderFrame(true)) {
         fpsFrames++;
-        const now = performance.now();
-        if (now - fpsLast >= 700) {
+        if (now - fpsLast >= 750) {
           const fps = Math.round((fpsFrames * 1000) / (now - fpsLast));
           $('fps').textContent = `${fps} fps`;
           fpsFrames = 0;
@@ -1439,9 +2312,127 @@
     cancelAnimationFrame(rafId);
     fpsFrames = 0;
     fpsLast = performance.now();
+    lastAnalyzeTime = 0;
     lastVideoTime = -1;
     rafId = requestAnimationFrame(loop);
   }
+
+  // ---- Screen Wake Lock (prevents phone screen from dimming while parked/passenger testing) ----
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch {
+      // Ignore unsupported/battery-saver denials
+    }
+  }
+
+  async function releaseWakeLock() {
+    try {
+      if (wakeLock) {
+        await wakeLock.release();
+        wakeLock = null;
+      }
+    } catch {
+      wakeLock = null;
+    }
+  }
+
+  // ---- Hardware Camera Controls (EV & Zoom, Android Chrome / supported devices) ----
+  function setupHardwareControls(track) {
+    const hwSec = $('hwSection');
+    const evWrap = $('hwEvWrap');
+    const zoomWrap = $('hwZoomWrap');
+    evWrap.style.display = 'none';
+    zoomWrap.style.display = 'none';
+    hwSec.classList.remove('visible');
+
+    if (!track || typeof track.getCapabilities !== 'function') return;
+    const caps = track.getCapabilities() || {};
+    const cur = track.getSettings ? track.getSettings() : {};
+    let any = false;
+
+    if (caps.exposureCompensation && caps.exposureCompensation.max > caps.exposureCompensation.min) {
+      const inp = $('hwEv');
+      inp.min = caps.exposureCompensation.min;
+      inp.max = caps.exposureCompensation.max;
+      inp.step = caps.exposureCompensation.step || 0.1;
+      inp.value = cur.exposureCompensation ?? 0;
+      $('hwEvVal').textContent = Number(inp.value).toFixed(1);
+      inp.oninput = async () => {
+        const v = Number(inp.value);
+        $('hwEvVal').textContent = v.toFixed(1);
+        try { await track.applyConstraints({ advanced: [{ exposureCompensation: v }] }); } catch {}
+      };
+      evWrap.style.display = 'block';
+      any = true;
+    }
+
+    if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+      const inp = $('hwZoom');
+      inp.min = caps.zoom.min;
+      inp.max = Math.min(caps.zoom.max, 4);
+      inp.step = caps.zoom.step || 0.1;
+      inp.value = cur.zoom ?? caps.zoom.min;
+      $('hwZoomVal').textContent = Number(inp.value).toFixed(1) + '×';
+      inp.oninput = async () => {
+        const v = Number(inp.value);
+        $('hwZoomVal').textContent = v.toFixed(1) + '×';
+        try { await track.applyConstraints({ advanced: [{ zoom: v }] }); } catch {}
+      };
+      zoomWrap.style.display = 'block';
+      any = true;
+    }
+
+    if (any) hwSec.classList.add('visible');
+  }
+
+  // ---- Presets ----
+  function applyPreset(name, silent) {
+    activePreset = name;
+    if (name in AUTO_LEVELS) {
+      autoMode = name;
+      const src = getActiveSource();
+      if (src) {
+        analyzeSource(src.el);
+      } else {
+        computeAutoTarget(AUTO_LEVELS[name]);
+      }
+      stepAutoLerp(true);
+      updatePresetButtons();
+      updateAutoTelemetryUI();
+      requestStaticRender();
+      if (!silent) toast(`${AUTO_LEVELS[name].label} enabled`);
+      return;
+    }
+
+    autoMode = null;
+    if (PRESETS[name]) {
+      values = { ...PRESETS[name] };
+      syncControlsFromValues();
+    }
+    updatePresetButtons();
+    updateAutoTelemetryUI();
+    requestStaticRender();
+  }
+
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+  });
+
+  // Landing auto level cards
+  document.querySelectorAll('[data-start-auto]').forEach(card => {
+    card.addEventListener('click', () => {
+      selectedStartAuto = card.dataset.startAuto;
+      document.querySelectorAll('[data-start-auto]').forEach(c => {
+        const on = c === card;
+        c.classList.toggle('selected', on);
+        c.setAttribute('aria-checked', String(on));
+      });
+    });
+  });
 
   // ---- UI helpers ----
   function setStatus(text, kind) {
@@ -1454,7 +2445,7 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
   }
 
   function showStage() { $('landing').classList.add('hidden'); }
@@ -1470,6 +2461,8 @@
     cancelAnimationFrame(rafId);
     rafId = 0;
     temporalPrimed = false;
+    $('hwSection').classList.remove('visible');
+    releaseWakeLock();
   }
 
   function releaseImage() {
@@ -1497,27 +2490,11 @@
     showLanding();
   }
 
-  // ---- Presets ----
-  function applyPreset(name) {
-    if (!PRESETS[name]) return;
-    activePreset = name;
-    values = { ...PRESETS[name] };
-    syncControlsFromValues();
-    document.querySelectorAll('[data-preset]').forEach(b => {
-      b.classList.toggle('active', b.dataset.preset === name);
-    });
-    requestStaticRender();
-  }
-
-  document.querySelectorAll('[data-preset]').forEach(btn => {
-    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
-  });
-
   // ---- Camera ----
-  async function startCamera(requestedFacing) {
+  async function startCamera(requestedFacing, startPreset) {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera access requires HTTPS or http://localhost in a supported browser.');
+        throw new Error('Camera access requires HTTPS or http://localhost.');
       }
       if (requestedFacing) facingMode = requestedFacing;
       stopStream();
@@ -1544,10 +2521,15 @@
       video.srcObject = stream;
       await video.play();
 
-      const settings = stream.getVideoTracks()[0]?.getSettings?.() || {};
+      const track = stream.getVideoTracks()[0];
+      const settings = track?.getSettings?.() || {};
       const actualFacing = settings.facingMode || facingMode;
+      setupHardwareControls(track);
+      requestWakeLock();
+
       showStage();
-      setStatus(`Live camera (${actualFacing === 'user' ? 'front' : 'rear'}) · local`, 'live');
+      setStatus(actualFacing === 'user' ? 'Front camera' : 'Rear camera', 'live');
+      if (startPreset) applyPreset(startPreset, true);
       temporalPrimed = false;
       updateCompareOverlay();
       startLoop();
@@ -1555,24 +2537,25 @@
       if (sourceKind === 'none') showLanding();
       setStatus('Camera off', 'idle');
       if (err.name === 'NotAllowedError') {
-        toast('Camera permission was denied. Allow camera access in site settings.');
+        toast('Camera permission denied. Enable it in browser site settings.');
       } else if (err.name === 'NotReadableError') {
-        toast('Camera is being used by another app.');
+        toast('Camera is busy in another app.');
       } else {
         toast(err.message || 'Could not start camera.');
       }
     }
   }
 
-  $('startBtn').addEventListener('click', () => startCamera());
+  $('startBtn').addEventListener('click', () => startCamera(facingMode, selectedStartAuto));
   $('flipCam').addEventListener('click', () => {
     facingMode = facingMode === 'environment' ? 'user' : 'environment';
     if (sourceKind === 'camera') startCamera(facingMode);
-    else toast(`Next start will use the ${facingMode === 'user' ? 'front' : 'rear'} camera.`);
+    else toast(`Will use ${facingMode === 'user' ? 'front' : 'rear'} camera next.`);
   });
   $('stop').addEventListener('click', stopAll);
+  $('homeBtn').addEventListener('click', stopAll);
 
-  // ---- Photo mode ----
+  // ---- Photo ----
   function openPhoto() { $('file').click(); }
   $('photo').addEventListener('click', openPhoto);
   $('heroPhoto').addEventListener('click', openPhoto);
@@ -1591,109 +2574,36 @@
       objectUrl = url;
       sourceKind = 'photo';
       showStage();
-      setStatus('Photo preview · local', 'photo');
+      setStatus('Photo preview', 'photo');
+      analyzeSource(img);
+      if (!activePreset || activePreset === 'off') applyPreset(selectedStartAuto, true);
+      else if (autoMode) stepAutoLerp(true);
       renderFrame(true);
       $('fps').textContent = `${texW}×${texH}`;
       updateCompareOverlay();
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      toast('Could not open that image. Try JPEG, PNG, or WebP.');
+      toast('Could not decode image. Try JPEG, PNG, or WebP.');
     };
     img.src = url;
   });
 
-  // ---- Offline synthetic foggy highway demo scene ----
+  // ---- Offline demo scene ----
   function loadDemoScene() {
-    const w = 1280, h = 720;
     const off = document.createElement('canvas');
-    off.width = w; off.height = h;
+    drawSyntheticFogCanvas(off, false);
+    // Add subtle grain for denoise visibility
     const ctx = off.getContext('2d');
-
-    // Misty overcast night-fog sky
-    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.56);
-    sky.addColorStop(0, '#30343a');
-    sky.addColorStop(0.6, '#62666b');
-    sky.addColorStop(1, '#9a9a98');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h * 0.56);
-
-    // Asphalt highway
-    const road = ctx.createLinearGradient(0, h * 0.52, 0, h);
-    road.addColorStop(0, '#8d8f90');
-    road.addColorStop(0.35, '#474c52');
-    road.addColorStop(1, '#1d2024');
-    ctx.fillStyle = road;
-    ctx.fillRect(0, h * 0.52, w, h * 0.48);
-
-    // Guardrail + shoulder verge
-    ctx.strokeStyle = 'rgba(220, 224, 230, 0.55)';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(510, h * 0.54); ctx.lineTo(15, h * 0.90); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(770, h * 0.54); ctx.lineTo(1265, h * 0.90); ctx.stroke();
-    for (let i = 0; i < 12; i++) {
-      const t = i / 11;
-      const xL = 510 + (15 - 510) * t;
-      const yL = h * 0.54 + (h * 0.90 - h * 0.54) * t;
-      ctx.fillStyle = 'rgba(90,94,100,0.6)';
-      ctx.fillRect(xL - 2, yL, 4 + t * 5, 10 + t * 18);
-    }
-
-    // Highway lane markings
-    ctx.strokeStyle = 'rgba(235, 238, 242, 0.80)';
-    ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(540, h * 0.53); ctx.lineTo(120, h); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(740, h * 0.53); ctx.lineTo(1160, h); ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(245, 200, 68, 0.76)';
-    ctx.lineWidth = 6;
-    ctx.setLineDash([42, 34]);
-    ctx.beginPath(); ctx.moveTo(640, h * 0.54); ctx.lineTo(640, h); ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Car ahead on right lane with glowing red taillights
-    ctx.fillStyle = '#3f444c';
-    ctx.fillRect(720, 392, 138, 76);
-    ctx.fillStyle = '#535862';
-    ctx.fillRect(740, 360, 96, 36);
-    ctx.fillStyle = '#252930';
-    ctx.fillRect(748, 366, 80, 24);
-    for (const tx of [736, 842]) {
-      const rg = ctx.createRadialGradient(tx, 424, 3, tx, 424, 34);
-      rg.addColorStop(0, 'rgba(255, 55, 45, 0.95)');
-      rg.addColorStop(0.4, 'rgba(255, 40, 30, 0.45)');
-      rg.addColorStop(1, 'rgba(255, 40, 30, 0)');
-      ctx.fillStyle = rg;
-      ctx.beginPath(); ctx.arc(tx, 424, 34, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Hood curve at bottom (gives realistic glare feel)
-    ctx.fillStyle = '#0e0f12';
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    ctx.quadraticCurveTo(w * 0.5, h * 0.87, w, h);
-    ctx.closePath();
-    ctx.fill();
-
-    // Thick blinding headlight beam scatter on fog
-    const beam = ctx.createRadialGradient(w * 0.45, h * 0.80, 12, w * 0.48, h * 0.68, w * 0.55);
-    beam.addColorStop(0, 'rgba(255, 250, 238, 0.92)');
-    beam.addColorStop(0.32, 'rgba(226, 224, 214, 0.72)');
-    beam.addColorStop(0.68, 'rgba(170, 168, 158, 0.52)');
-    beam.addColorStop(1, 'rgba(120, 118, 112, 0.25)');
-    ctx.fillStyle = beam;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle sensor grain so temporal/spatial denoise can be seen
-    const imgData = ctx.getImageData(0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, off.width, off.height);
     const d = imgData.data;
     let seed = 4207;
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
     for (let i = 0; i < d.length; i += 4) {
       const n = rand() * 14;
-      d[i] = Math.max(0, Math.min(255, d[i] + n));
-      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
-      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+      d[i] = clamp(d[i] + n, 0, 255);
+      d[i + 1] = clamp(d[i + 1] + n, 0, 255);
+      d[i + 2] = clamp(d[i + 2] + n, 0, 255);
     }
     ctx.putImageData(imgData, 0, 0);
 
@@ -1702,15 +2612,15 @@
     image = off;
     sourceKind = 'demo';
     showStage();
-    setStatus('Demo scene · synthetic test image', 'photo');
-    if (activePreset === 'off') applyPreset('dense');
+    setStatus('Demo scene', 'photo');
+    applyPreset(selectedStartAuto, true);
     renderFrame(true);
     $('fps').textContent = `${texW}×${texH}`;
     setCompare(true);
   }
   $('heroDemo').addEventListener('click', loadDemoScene);
 
-  // ---- Split-screen compare ----
+  // ---- Split-screen compare (exact mapping for Fit & Fill modes) ----
   function getImageRect() {
     const sr = $('stage').getBoundingClientRect();
     if (fillMode || !texW || !texH || sr.width === 0 || sr.height === 0) {
@@ -1728,25 +2638,19 @@
     return { left: (sr.width - width) / 2, top: 0, width, height };
   }
 
-  // Maps screen-space divider fraction (splitX) to texture UV x, accounting for object-fit: cover cropping
   function getSplitUV() {
     if (!fillMode || !texW || !texH) return splitX;
     const sr = $('stage').getBoundingClientRect();
     if (sr.width === 0 || sr.height === 0) return splitX;
     const va = sr.width / sr.height;
     const ia = texW / texH;
-    if (ia > va) {
-      return Math.max(0, Math.min(1, 0.5 + (splitX - 0.5) * (va / ia)));
-    }
+    if (ia > va) return clamp(0.5 + (splitX - 0.5) * (va / ia), 0, 1);
     return splitX;
   }
 
   function updateCompareOverlay() {
     const ov = $('compareOverlay');
-    if (!compareOn) {
-      ov.classList.remove('visible');
-      return;
-    }
+    if (!compareOn) { ov.classList.remove('visible'); return; }
     const r = getImageRect();
     ov.style.left = r.left + 'px';
     ov.style.top = r.top + 'px';
@@ -1764,34 +2668,30 @@
     updateCompareOverlay();
     requestStaticRender();
   }
-
   $('compare').addEventListener('click', () => setCompare(!compareOn));
 
   function updateSplitFromClientX(clientX) {
     const sr = $('stage').getBoundingClientRect();
     const ir = getImageRect();
-    const rel = clientX - (sr.left + ir.left);
-    splitX = Math.max(0, Math.min(1, ir.width > 0 ? rel / ir.width : 0.5));
+    splitX = clamp(ir.width > 0 ? (clientX - (sr.left + ir.left)) / ir.width : 0.5, 0, 1);
     updateCompareOverlay();
     requestStaticRender();
   }
 
   let dragging = false;
   $('stage').addEventListener('pointerdown', e => {
-    if (!compareOn) return;
-    if (e.target.closest('.toolbar-wrap, .tune-drawer')) return;
+    if (!compareOn || e.target.closest('.top-hud, .bottom-dock, .tune-drawer')) return;
     dragging = true;
     $('stage').setPointerCapture(e.pointerId);
     updateSplitFromClientX(e.clientX);
   });
   $('stage').addEventListener('pointermove', e => {
-    if (!compareOn || !dragging) return;
-    updateSplitFromClientX(e.clientX);
+    if (compareOn && dragging) updateSplitFromClientX(e.clientX);
   });
   $('stage').addEventListener('pointerup', () => { dragging = false; });
   $('stage').addEventListener('pointercancel', () => { dragging = false; });
   $('stage').addEventListener('dblclick', e => {
-    if (!compareOn || e.target.closest('.toolbar-wrap, .tune-drawer')) return;
+    if (!compareOn || e.target.closest('.top-hud, .bottom-dock, .tune-drawer')) return;
     splitX = 0.5;
     updateCompareOverlay();
     requestStaticRender();
@@ -1807,11 +2707,12 @@
     requestStaticRender();
   });
 
-  // ---- Tune drawer, Fit/Fill, Resolution, Fullscreen, Snapshot, Reset ----
+  // ---- Tune, Fit/Fill, Fullscreen, Save PNG, Reset ----
   function setTuneOpen(open) {
     $('drawer').classList.toggle('hidden', !open);
     $('tune').classList.toggle('active', open);
     $('stage').classList.toggle('tune-open', open);
+    if (open) syncControlsFromValues();
   }
   $('tune').addEventListener('click', () => setTuneOpen($('drawer').classList.contains('hidden')));
   $('closeTune').addEventListener('click', () => setTuneOpen(false));
@@ -1819,8 +2720,8 @@
   $('fitBtn').addEventListener('click', () => {
     fillMode = !fillMode;
     $('stage').classList.toggle('fill', fillMode);
-    $('fitBtn').textContent = fillMode ? 'Fit' : 'Fill';
     $('fitBtn').classList.toggle('active', fillMode);
+    toast(fillMode ? 'Fill screen' : 'Fit frame');
     updateCompareOverlay();
     requestStaticRender();
   });
@@ -1832,7 +2733,7 @@
       $('fps').textContent = `${texW}×${texH}`;
     } else if (sourceKind === 'camera') {
       temporalPrimed = false;
-      toast(`Max resolution set to ${maxDim}px.`);
+      toast(`Max resolution: ${maxDim}px`);
     }
   });
 
@@ -1841,15 +2742,13 @@
       if (!document.fullscreenElement) await $('stage').requestFullscreen();
       else await document.exitFullscreen();
     } catch {
-      toast('Fullscreen is not available in this browser.');
+      toast('Fullscreen unavailable in this browser.');
     }
   }
   $('fullscreen').addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', () => {
-    const isFull = Boolean(document.fullscreenElement);
-    $('fullscreen').classList.toggle('active', isFull);
-    $('fullscreen').textContent = isFull ? 'Exit full' : 'Fullscreen';
-    requestAnimationFrame(updateCompareOverlay);
+    $('fullscreen').classList.toggle('active', Boolean(document.fullscreenElement));
+    requestAnimationFrame(() => { updateCompareOverlay(); requestStaticRender(); });
   });
 
   $('snapshot').addEventListener('click', () => {
@@ -1857,7 +2756,7 @@
     if (!src) { toast('Nothing to save yet.'); return; }
     if (!renderFrame(src.isLive)) { toast('Could not capture frame.'); return; }
     canvas.toBlob(blob => {
-      if (!blob) { toast('Image export failed.'); return; }
+      if (!blob) { toast('Export failed.'); return; }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -1867,51 +2766,51 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast(`Saved ${a.download}`);
+      toast('Saved PNG snapshot');
     }, 'image/png');
   });
 
   $('resetBtn').addEventListener('click', () => {
     applyPreset('off');
-    toast('Reset to Off.');
+    toast('Reset to Off');
   });
 
-  $('defaultFogBtn').addEventListener('click', () => {
-    values = { ...BALANCED_FOG };
-    clearPresetHighlight();
-    syncControlsFromValues();
-    requestStaticRender();
-    toast('Applied balanced fog tuning.');
+  $('reAutoBtn').addEventListener('click', () => {
+    applyPreset('autoMed');
   });
 
-  // ---- Lifecycle & keyboard shortcuts ----
+  // ---- Responsive & lifecycle ----
   window.addEventListener('resize', () => {
     updateCompareOverlay();
     requestStaticRender();
   });
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelAnimationFrame(rafId);
       rafId = 0;
+      releaseWakeLock();
     } else if (sourceKind === 'camera' && stream && !contextLost) {
+      requestWakeLock();
       startLoop();
     }
   });
 
-  const PRESET_ORDER = ['light', 'dense', 'lane', 'night', 'cartoon', 'off'];
+  // Desktop keyboard shortcuts
+  const KEY_PRESETS = ['autoLight', 'autoMed', 'autoHeavy', 'edge', 'night', 'cartoon', 'off'];
   document.addEventListener('keydown', e => {
     if (!$('landing').classList.contains('hidden')) return;
     if (e.target.matches('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k >= '1' && k <= '6') applyPreset(PRESET_ORDER[Number(k) - 1]);
+    if (k >= '1' && k <= '7') applyPreset(KEY_PRESETS[Number(k) - 1]);
     else if (e.code === 'Space' && !e.target.matches('button')) { e.preventDefault(); setCompare(!compareOn); }
     else if (k === 't') setTuneOpen($('drawer').classList.contains('hidden'));
     else if (k === 'f') toggleFullscreen();
     else if (k === 'escape') setTuneOpen(false);
   });
 
-  // Init
-  applyPreset('off');
+  // Initialize starting preset state
+  applyPreset(selectedStartAuto, true);
 })();
 </script>
 </body>
